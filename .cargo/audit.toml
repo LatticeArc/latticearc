@@ -69,6 +69,15 @@ ignore = [
     # matches by version, hence this entry. Revisit when a fixed version or a
     # maintained replacement is adopted; keep `avx2` off until then.
     "RUSTSEC-2026-0586",
+    # pqcrypto-mldsa 0.1.2 — `sign_ctx` returns uninitialised heap memory
+    # when the context is longer than 255 bytes. No fixed version exists
+    # (crate unmaintained, repository archived). Dev-dep of `latticearc-tests`
+    # only; `tests/tests/cross_impl_ml_dsa.rs` calls `keypair`,
+    # `detached_sign` and `verify_detached_signature` and never any `*_ctx`
+    # function, so the affected code is not reached, and the published crate
+    # never depends on it. Do not add `sign_ctx` calls while this entry
+    # exists. Revisit when a maintained replacement is adopted.
+    "RUSTSEC-2026-0657",
 ]
 
 # Treat informational advisories as warnings (not errors). Combined with

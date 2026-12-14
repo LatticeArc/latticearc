@@ -34,8 +34,9 @@ You can also report via [GitHub Security Advisory](https://github.com/latticearc
 
 | Version | Status | Security Updates Until |
 |---------|--------|------------------------|
-| 0.19.x | Supported | Current |
-| 0.18.x | Supported | Security fixes only |
+| 0.20.x | Supported | Current |
+| 0.19.x | Supported | Security fixes only |
+| 0.18.x | End of life | Superseded by 0.19.0 |
 | 0.17.x | End of life | Superseded by 0.18.0 |
 | 0.16.x | End of life | Superseded by 0.17.0 |
 | 0.15.x | End of life | Superseded by 0.16.0 |

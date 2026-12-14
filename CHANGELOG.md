@@ -9,6 +9,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.20.0] - 2026-12-14
+
+### Security
+
+- Dependency refresh clearing advisories in crates the published crate
+  depends on: `curve25519-dalek` 5.0.0 → 5.1.0 (RUSTSEC-2026-0620, scalar
+  multiplication bug in the AVX-512 backend) and `serde_json` 1.0.154 →
+  1.0.157 (RUSTSEC-2026-0649, RUSTSEC-2026-0650, RUSTSEC-2026-0659). The
+  yanked `ecdsa` 0.17.0, `pin-project-lite` 0.2.17 and `serde` 1.0.229 are
+  replaced by `ecdsa` 0.17.1, `pin-project-lite` 0.2.19 and `serde` 1.0.230.
+  `aws-lc-rs` moves 1.19.0 → 1.20.0. These are lockfile changes; downstream
+  users pick them up with `cargo update`.
+
 ### Fixed
 
 - The published crate now contains the Apache-2.0 `LICENSE` file. Cargo
