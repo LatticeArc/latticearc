@@ -208,8 +208,8 @@ has exactly one encoding: `from_wire(x)` succeeding implies `to_wire()` returns
    decoders reject them with `WrongType` or `UnknownAlgorithm`, which is the
    intended behaviour.
 4. **The version byte changes only for a breaking change to the header or to the
-   rules above.** A new version is accompanied by a decoder that still accepts
-   v1 for at least one minor release, and by a CHANGELOG entry.
+   rules above.** A new version comes with a CHANGELOG entry, and the decoder
+   for every earlier version stays in the crate (rule 7).
 5. **Reserved tags.** `0x06` is reserved for the `WrappedKey` encoding defined
    with `primitives::aead::key_wrap` in 0.13. That type's body begins with its
    own version byte (`0x02` since 0.16.0, context-committing; `0x01` for the
@@ -218,6 +218,51 @@ has exactly one encoding: `from_wire(x)` succeeding implies `to_wire()` returns
    assigned, so an all-zero record cannot decode.
 6. **Limits are part of the format.** Raising `MAX_SYMMETRIC_CIPHERTEXT_LEN` is
    a compatible change for decoders; lowering it is breaking.
+7. **Stored formats stay readable.** Every release of this crate reads every
+   format listed under [Stored formats](#stored-formats), for the life of the
+   crate. If a format turns out to be unsafe, reading it may require an explicit
+   opt-in, as `FormatPolicy::AllowV1` does today, but the code that reads it is
+   not removed. A format added to the list is never taken off it.
+
+## Stored formats
+
+Rule 7 covers data written by release 0.13.0 or later in these formats:
+
+| Format | Identified by | Read with |
+|---|---|---|
+| Wire format v1 (this document), type tags `0x01` to `0x05`, every algorithm id listed above | version byte `0x01` at offset 2 | `from_wire` |
+| `HybridKemPublicKey::to_bytes` layout | version byte `0x01` at offset 0 | `HybridKemPublicKey::from_bytes` |
+| Streaming AEAD, format 2 | version byte `0x02` at offset 0 of the header | `StreamDecryptor::new` |
+| Streaming AEAD, format 1 | version byte `0x01` at offset 0 of the header | `StreamDecryptor::new_with_policy` with `FormatPolicy::AllowV1` |
+| Committing key wrap, format 2 | version byte `0x02` at offset 0 | `unwrap_key` |
+| Committing key wrap, format 1 | version byte `0x01` at offset 0 | `unwrap_key_with_policy` with `FormatPolicy::AllowV1` |
+| Hybrid KEM shared secret, with and without a context | no version byte; label `LatticeArc-Hybrid-KEM-SS-v1` | `decapsulate_with_context`, `decapsulate` |
+| Hybrid ciphertext key derivation | no version byte; the `info` of `HybridEncryptionContext`, `LatticeArc-Hybrid-Encryption-v1` by default | `decrypt_hybrid` |
+| Hybrid signature transcripts: plain, with a context, pre-hashed | no version byte; labels `LatticeArc-Sig-hybrid-ml-dsa-{44,65,87}-ed25519-v1`, `…-ctx-v1`, `…-ph-v1` | `sig_hybrid::verify`, `verify_with_context`, `verify_prehashed` |
+
+**What is promised.** Given the same stored bytes, the right key and the same
+context or associated data, every later release can return the same key, secret or
+plaintext, or verify the same signature. The formats without a version byte are
+listed because an encoding is of no use if the derivation or transcript behind it
+changes: such a change gets a new label, and the old one stays readable.
+
+**What is not promised.**
+
+- *Writing.* A release may write only the newest version of a format. Formats 1
+  of the streaming AEAD and the key wrap have not been written since 0.16.0.
+- *Reading by default.* After a security problem, the default may become to
+  refuse a format until the caller opts in. The CHANGELOG names the opt-in.
+- *Protection.* Reading an old format does not repair it. Where the CHANGELOG
+  says a format is weaker, read the data once and write it again.
+- *Function names.* A function in the table may be deprecated or replaced in a
+  release that allows API changes. A public way to read the format remains, and
+  the CHANGELOG names it.
+- *Older releases.* A release does not read formats introduced after it.
+- *Anything not in the table.* Data from before 0.13.0 is not covered: the hybrid
+  KEM derivation changed in 0.8.0 and the signature transcripts in 0.9.0, and no
+  reader for the earlier ones exists. Portable keys, `EncryptedOutput`,
+  `SignedData`, detached signatures and the records of
+  `primitives::aead::segmented` follow their own documentation.
 
 ## Test vectors
 

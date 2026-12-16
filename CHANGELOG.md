@@ -9,6 +9,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Documentation
+
+- `docs/WIRE_FORMAT.md`: the compatibility policy promised a decoder for an
+  earlier version only "for at least one minor release", which is too short for
+  data kept for years. New rule 7 states that the stored formats it lists (data
+  written by 0.13.0 or later) stay readable for the life of the crate, possibly
+  behind an explicit opt-in such as `FormatPolicy::AllowV1`. It does not promise
+  that old versions are written, or read by default. No code change.
+
 ## [0.20.0] - 2026-12-14
 
 ### Security

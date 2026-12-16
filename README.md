@@ -363,6 +363,8 @@ Android. Setup, environment variables and limits are in [docs/MOBILE.md](docs/MO
 
 LatticeArc is pre-1.0; each minor version may ship breaking changes. See [CHANGELOG.md](CHANGELOG.md) for the authoritative per-release breaking-change list with rationale.
 
+Stored data is treated differently from the API: the formats listed in [WIRE_FORMAT.md](docs/WIRE_FORMAT.md#stored-formats) stay readable in every later release.
+
 ---
 
 ## Documentation
