@@ -1012,9 +1012,9 @@ fn decapsulate_from_parts_inner(
 
 /// Named-field inputs to [`derive_hybrid_shared_secret`].
 ///
-/// All four fields are `&[u8]` today (ML-KEM and ECDH shared secrets are
-/// both 32 bytes; public keys are fixed 32 bytes for the supported
-/// levels). Calling a 4×`&[u8]` positional function is easy to get wrong:
+/// All six fields are `&[u8]` (the two shared secrets are 32 bytes each; the
+/// public keys and the ML-KEM ciphertext have the sizes of their algorithm).
+/// Calling a 6×`&[u8]` positional function is easy to get wrong:
 /// accidentally swapping the ML-KEM and ECDH secrets would still compile
 /// but silently derive the wrong secret and break interop. This struct
 /// forces callers to name each input at the callsite, so a swap becomes
