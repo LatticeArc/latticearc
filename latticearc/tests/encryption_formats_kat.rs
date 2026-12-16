@@ -1,21 +1,28 @@
 //! Known-answer vectors for `docs/ENCRYPTION_FORMATS.md`: the streaming AEAD,
-//! the committing key wrap and the hybrid KEM.
+//! the committing key wrap, the hybrid KEM, the hybrid ciphertext and the hybrid
+//! signature.
 //!
 //! `fixtures/encryption-formats.json` stands for data that users have already
 //! stored. **Its vectors are never edited, regenerated or removed, only added
 //! to.** If a change to the crate makes one of them fail, the change is wrong.
 //!
 //! Each test opens the stored bytes through the public API, compares the
-//! result, and checks that a change to any byte of any field is refused.
+//! result, and checks that changed bytes are refused: every byte, except in the
+//! long ML-DSA signatures and keys, where a sample keeps the test fast.
 #![allow(clippy::unwrap_used, clippy::indexing_slicing)]
 
+use latticearc::hybrid::encrypt_hybrid::{HybridEncryptionContext, decrypt_hybrid};
 use latticearc::hybrid::kem_hybrid::{HybridKemSecretKey, decapsulate, decapsulate_with_context};
+use latticearc::hybrid::sig_hybrid::{verify, verify_prehashed, verify_with_context};
 use latticearc::primitives::aead::key_wrap::{WrappedKey, unwrap_key, unwrap_key_with_policy};
 use latticearc::primitives::aead::stream::StreamDecryptor;
 use latticearc::primitives::aead::{AeadError, FormatPolicy};
 use latticearc::primitives::kem::MlKemSecurityLevel;
-use latticearc::{EncapsulatedKey, WireEncode};
+use latticearc::{
+    EncapsulatedKey, HybridCiphertext, HybridSigPublicKey, HybridSignature, WireEncode,
+};
 use serde::Deserialize;
+use sha2::{Digest, Sha512};
 
 #[derive(Deserialize)]
 struct Fixtures {
@@ -25,6 +32,10 @@ struct Fixtures {
     key_wrap_must_refuse: Vec<Wrap>,
     hybrid_kem: Vec<Kem>,
     hybrid_kem_must_refuse: Vec<Kem>,
+    hybrid_ciphertext: Vec<Ciphertext>,
+    hybrid_ciphertext_must_refuse: Vec<Ciphertext>,
+    hybrid_signature: Vec<Signature>,
+    hybrid_signature_must_refuse: Vec<Signature>,
 }
 
 #[derive(Deserialize)]
@@ -56,6 +67,27 @@ struct Kem {
     context_hex: Option<String>,
     record_hex: String,
     shared_secret_hex: Option<String>,
+}
+
+#[derive(Deserialize)]
+struct Ciphertext {
+    name: String,
+    ml_kem_dk_hex: String,
+    x25519_sk_hex: String,
+    info_hex: Option<String>,
+    aad_hex: String,
+    record_hex: String,
+    plaintext_hex: Option<String>,
+}
+
+#[derive(Deserialize)]
+struct Signature {
+    name: String,
+    mode: String,
+    public_key_hex: String,
+    message_hex: String,
+    context_hex: Option<String>,
+    signature_hex: String,
 }
 
 fn fixtures() -> Fixtures {
@@ -190,15 +222,15 @@ fn key_wrap_vectors_open_and_changes_are_refused() {
     }
 }
 
-fn kem_secret_key(v: &Kem) -> HybridKemSecretKey {
-    let dk = unhex(&v.ml_kem_dk_hex);
+fn kem_secret_key(dk_hex: &str, x25519_sk_hex: &str) -> HybridKemSecretKey {
+    let dk = unhex(dk_hex);
     // Parameter set and position of the encapsulation key inside the decapsulation key.
     let (level, ek) = match dk.len() {
         1632 => (MlKemSecurityLevel::MlKem512, 768..1568),
         2400 => (MlKemSecurityLevel::MlKem768, 1152..2336),
         _ => (MlKemSecurityLevel::MlKem1024, 1536..3104),
     };
-    let seed = unhex32(&v.x25519_sk_hex);
+    let seed = unhex32(x25519_sk_hex);
     HybridKemSecretKey::from_serialized(level, &dk, &dk[ek], &seed).unwrap()
 }
 
@@ -218,7 +250,7 @@ fn hybrid_kem_vectors_open_and_changes_never_give_the_secret() {
     let f = fixtures();
     assert!(!f.hybrid_kem.is_empty() && !f.hybrid_kem_must_refuse.is_empty());
     for v in &f.hybrid_kem {
-        let sk = kem_secret_key(v);
+        let sk = kem_secret_key(&v.ml_kem_dk_hex, &v.x25519_sk_hex);
         let context = v.context_hex.as_ref().map(|c| unhex(c));
         let (context, record) = (context.as_deref(), unhex(&v.record_hex));
         let expected = unhex(v.shared_secret_hex.as_ref().unwrap());
@@ -244,7 +276,152 @@ fn hybrid_kem_vectors_open_and_changes_never_give_the_secret() {
     }
     for v in &f.hybrid_kem_must_refuse {
         let context = v.context_hex.as_ref().map(|c| unhex(c));
-        let opened = open_kem(&kem_secret_key(v), context.as_deref(), &unhex(&v.record_hex));
+        let sk = kem_secret_key(&v.ml_kem_dk_hex, &v.x25519_sk_hex);
+        let opened = open_kem(&sk, context.as_deref(), &unhex(&v.record_hex));
         assert!(opened.is_none(), "{}", v.name);
+    }
+}
+
+/// The API takes only `'static` labels, so those of the vectors are listed here.
+const INFO_LABELS: [&[u8]; 3] = [b"example/v1/record-encryption", b"other", b""];
+
+/// Panics on an unlisted label, so that it cannot pass for a refused record.
+fn info_label(info: &[u8]) -> &'static [u8] {
+    INFO_LABELS.into_iter().find(|label| *label == info).unwrap()
+}
+
+/// `info` of `None` is the default one. `None` if the record is refused.
+fn open_ciphertext(
+    sk: &HybridKemSecretKey,
+    info: Option<&[u8]>,
+    aad: &[u8],
+    record: &[u8],
+) -> Option<Vec<u8>> {
+    let context = match info {
+        Some(info) => HybridEncryptionContext::with_explicit_info(info_label(info), aad.to_vec()),
+        None => HybridEncryptionContext::with_aad(aad.to_vec()),
+    };
+    let ciphertext = HybridCiphertext::from_wire(record).ok()?;
+    decrypt_hybrid(sk, &ciphertext, Some(&context)).ok().map(|p| p.to_vec())
+}
+
+#[test]
+fn hybrid_ciphertext_vectors_open_and_changes_are_refused() {
+    let f = fixtures();
+    assert!(!f.hybrid_ciphertext.is_empty() && !f.hybrid_ciphertext_must_refuse.is_empty());
+    for v in &f.hybrid_ciphertext {
+        let sk = kem_secret_key(&v.ml_kem_dk_hex, &v.x25519_sk_hex);
+        let info = v.info_hex.as_ref().map(|i| unhex(i));
+        let (info, aad, record) = (info.as_deref(), unhex(&v.aad_hex), unhex(&v.record_hex));
+        let expected = unhex(v.plaintext_hex.as_ref().unwrap());
+
+        assert_eq!(open_ciphertext(&sk, info, &aad, &record).unwrap(), expected, "{}", v.name);
+        if info.is_none() && aad.is_empty() {
+            let ciphertext = HybridCiphertext::from_wire(&record).unwrap();
+            assert_eq!(decrypt_hybrid(&sk, &ciphertext, None).unwrap().to_vec(), expected);
+        }
+
+        for (i, bad) in each_byte_changed(&record).enumerate() {
+            assert!(open_ciphertext(&sk, info, &aad, &bad).is_none(), "{}: byte {i}", v.name);
+        }
+        for bad in each_byte_changed(&aad) {
+            assert!(open_ciphertext(&sk, info, &bad, &record).is_none(), "{}", v.name);
+        }
+        assert!(open_ciphertext(&sk, info, b"other", &record).is_none(), "{}", v.name);
+        assert!(open_ciphertext(&sk, Some(b"other"), &aad, &record).is_none(), "{}", v.name);
+        assert!(open_ciphertext(&sk, Some(b""), &aad, &record).is_none(), "{}", v.name);
+        if info.is_some() {
+            assert!(open_ciphertext(&sk, None, &aad, &record).is_none(), "{}", v.name);
+        }
+        for n in 0..record.len() {
+            assert!(open_ciphertext(&sk, info, &aad, &record[..n]).is_none(), "{}", v.name);
+        }
+    }
+    for v in &f.hybrid_ciphertext_must_refuse {
+        let sk = kem_secret_key(&v.ml_kem_dk_hex, &v.x25519_sk_hex);
+        let info = v.info_hex.as_ref().map(|i| unhex(i));
+        let opened =
+            open_ciphertext(&sk, info.as_deref(), &unhex(&v.aad_hex), &unhex(&v.record_hex));
+        assert!(opened.is_none(), "{}", v.name);
+    }
+}
+
+const MODES: [&str; 3] = ["plain", "context", "prehashed"];
+
+fn signature_is_valid(
+    mode: &str,
+    public_key: &[u8],
+    message: &[u8],
+    context: Option<&[u8]>,
+    signature: &[u8],
+) -> bool {
+    let Ok(pk) = HybridSigPublicKey::from_wire(public_key) else { return false };
+    let Ok(signature) = HybridSignature::from_wire(signature) else { return false };
+    let context = context.unwrap_or_default();
+    let result = match mode {
+        "plain" => verify(&pk, message, &signature),
+        "context" => verify_with_context(&pk, message, &signature, context),
+        _ => verify_prehashed(&pk, &Sha512::digest(message), &signature, context),
+    };
+    matches!(result, Ok(true))
+}
+
+#[test]
+fn hybrid_signature_vectors_verify_and_changes_are_refused() {
+    const HEADER_LEN: usize = 5;
+    const ED25519_PK_LEN: usize = 32;
+    const ED25519_SIG_LEN: usize = 64;
+    const SAMPLE_STEP: usize = 61;
+    let f = fixtures();
+    assert!(!f.hybrid_signature.is_empty() && !f.hybrid_signature_must_refuse.is_empty());
+    for v in &f.hybrid_signature {
+        assert!(MODES.contains(&v.mode.as_str()), "{}", v.name);
+        let (pk, message) = (unhex(&v.public_key_hex), unhex(&v.message_hex));
+        let context = v.context_hex.as_ref().map(|c| unhex(c));
+        let (context, signature) = (context.as_deref(), unhex(&v.signature_hex));
+        let valid = |pk: &[u8], message: &[u8], context: Option<&[u8]>, signature: &[u8]| {
+            signature_is_valid(&v.mode, pk, message, context, signature)
+        };
+
+        assert!(valid(&pk, &message, context, &signature), "{}", v.name);
+
+        for (record, ed25519_len, is_key) in
+            [(&pk, ED25519_PK_LEN, true), (&signature, ED25519_SIG_LEN, false)]
+        {
+            let ed25519_start = record.len().checked_sub(ed25519_len).unwrap();
+            for (i, bad) in each_byte_changed(record).enumerate() {
+                if i >= HEADER_LEN && i < ed25519_start && i % SAMPLE_STEP != 0 {
+                    continue;
+                }
+                let accepted = if is_key {
+                    valid(&bad, &message, context, &signature)
+                } else {
+                    valid(&pk, &message, context, &bad)
+                };
+                assert!(!accepted, "{}: key {is_key}, byte {i}", v.name);
+            }
+        }
+        for bad in each_byte_changed(&message) {
+            assert!(!valid(&pk, &bad, context, &signature), "{}", v.name);
+        }
+        for bad in each_byte_changed(context.unwrap_or_default()) {
+            assert!(!valid(&pk, &message, Some(&bad), &signature), "{}", v.name);
+        }
+        for other in MODES.into_iter().filter(|m| *m != v.mode) {
+            let context = context.or(Some(b"example/v1/release"));
+            assert!(!signature_is_valid(other, &pk, &message, context, &signature), "{}", v.name);
+        }
+    }
+    for v in &f.hybrid_signature_must_refuse {
+        assert!(MODES.contains(&v.mode.as_str()), "{}", v.name);
+        let context = v.context_hex.as_ref().map(|c| unhex(c));
+        let accepted = signature_is_valid(
+            &v.mode,
+            &unhex(&v.public_key_hex),
+            &unhex(&v.message_hex),
+            context.as_deref(),
+            &unhex(&v.signature_hex),
+        );
+        assert!(!accepted, "{}", v.name);
     }
 }

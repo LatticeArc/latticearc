@@ -18,8 +18,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   behind an explicit opt-in such as `FormatPolicy::AllowV1`. It does not promise
   that old versions are written, or read by default. No code change.
 - New `docs/ENCRYPTION_FORMATS.md`: a byte-level specification of the streaming
-  AEAD, the committing key wrap and the hybrid KEM, complete enough to read the
-  data without this crate. Known-answer vectors for all three are in
+  AEAD, the committing key wrap, the hybrid KEM, the hybrid ciphertext and the
+  three hybrid signature modes, complete enough to read the data without this
+  crate. Known-answer vectors for all of them are in
   `latticearc/tests/fixtures/encryption-formats.json` and are never edited, only
   added to.
 - `hybrid::kem_hybrid`: the module diagram left the ML-KEM public key, the ML-KEM

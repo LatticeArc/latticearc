@@ -108,6 +108,9 @@
 //! | context | [`sign_with_context`] / [`verify_with_context`] | `ML-DSA.Sign(M, ctx = LABEL-ctx ‖ 0x00 ‖ app_ctx)` | `Ed25519(SHA-512(LABEL-ctx ‖ 0x00 ‖ ‖app_ctx‖ ‖ app_ctx ‖ M))` |
 //! | pre-hashed | [`sign_prehashed`] / [`verify_prehashed`] | `HashML-DSA.Sign(SHA-512(M), ctx = LABEL-ph ‖ 0x00 ‖ app_ctx)` | `Ed25519ph(SHA-512(M), ctx = LABEL-ph ‖ 0x00 ‖ app_ctx)` |
 //!
+//! `‖app_ctx‖` is the context length in one byte. The byte-level specification,
+//! sufficient to write an independent verifier, is `docs/ENCRYPTION_FORMATS.md`.
+//!
 //! The context and pre-hashed modes require a non-empty application context
 //! of at most [`MAX_HYBRID_SIG_CONTEXT_LEN`] bytes. The pre-hashed mode takes
 //! a caller-computed SHA-512 digest, so content of any size can be signed

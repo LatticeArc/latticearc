@@ -14,8 +14,9 @@ unwanted. Keys with metadata (use case, security level, expiry) keep using the
 [Portable Key Format](KEY_FORMAT.md); detached signatures keep their own
 [detached signature format](DETACHED_SIGNATURE_FORMAT.md).
 
-How the hybrid KEM shared secret is derived from a decoded `EncapsulatedKey`, and
-the layouts of the streaming AEAD and the key wrap, are specified in
+What is done with the decoded values (the hybrid KEM shared secret, the key of a
+hybrid ciphertext, the bytes a hybrid signature signs), and the layouts of the
+streaming AEAD and the key wrap, are specified in
 [ENCRYPTION_FORMATS.md](ENCRYPTION_FORMATS.md).
 
 ```rust
@@ -236,13 +237,13 @@ Rule 7 covers data written by release 0.13.0 or later in these formats:
 |---|---|---|
 | Wire format v1 (this document), type tags `0x01` to `0x05`, every algorithm id listed above | version byte `0x01` at offset 2 | `from_wire` |
 | `HybridKemPublicKey::to_bytes` layout | version byte `0x01` at offset 0 | `HybridKemPublicKey::from_bytes` |
-| Streaming AEAD, format 2 | version byte `0x02` at offset 0 of the header | `StreamDecryptor::new` |
-| Streaming AEAD, format 1 | version byte `0x01` at offset 0 of the header | `StreamDecryptor::new_with_policy` with `FormatPolicy::AllowV1` |
-| Committing key wrap, format 2 | version byte `0x02` at offset 0 | `unwrap_key` |
-| Committing key wrap, format 1 | version byte `0x01` at offset 0 | `unwrap_key_with_policy` with `FormatPolicy::AllowV1` |
-| Hybrid KEM shared secret, with and without a context | no version byte; label `LatticeArc-Hybrid-KEM-SS-v1` | `decapsulate_with_context`, `decapsulate` |
-| Hybrid ciphertext key derivation | no version byte; the `info` of `HybridEncryptionContext`, `LatticeArc-Hybrid-Encryption-v1` by default | `decrypt_hybrid` |
-| Hybrid signature transcripts: plain, with a context, pre-hashed | no version byte; labels `LatticeArc-Sig-hybrid-ml-dsa-{44,65,87}-ed25519-v1`, `…-ctx-v1`, `…-ph-v1` | `sig_hybrid::verify`, `verify_with_context`, `verify_prehashed` |
+| [Streaming AEAD](ENCRYPTION_FORMATS.md#1-streaming-aead), format 2 | version byte `0x02` at offset 0 of the header | `StreamDecryptor::new` |
+| [Streaming AEAD](ENCRYPTION_FORMATS.md#version-1-of-the-stream), format 1 | version byte `0x01` at offset 0 of the header | `StreamDecryptor::new_with_policy` with `FormatPolicy::AllowV1` |
+| [Committing key wrap](ENCRYPTION_FORMATS.md#2-committing-key-wrap), format 2 | version byte `0x02` at offset 0 | `unwrap_key` |
+| [Committing key wrap](ENCRYPTION_FORMATS.md#version-1-of-the-key-wrap), format 1 | version byte `0x01` at offset 0 | `unwrap_key_with_policy` with `FormatPolicy::AllowV1` |
+| [Hybrid KEM shared secret](ENCRYPTION_FORMATS.md#3-hybrid-kem), with and without a context | no version byte; label `LatticeArc-Hybrid-KEM-SS-v1` | `decapsulate_with_context`, `decapsulate` |
+| [Hybrid ciphertext](ENCRYPTION_FORMATS.md#4-hybrid-ciphertext) key derivation | no version byte; the `info` of `HybridEncryptionContext`, `LatticeArc-Hybrid-Encryption-v1` by default | `decrypt_hybrid` |
+| [Hybrid signature](ENCRYPTION_FORMATS.md#5-hybrid-signature) transcripts: plain, with a context, pre-hashed | no version byte; labels `LatticeArc-Sig-hybrid-ml-dsa-{44,65,87}-ed25519-v1`, `…-ctx-v1`, `…-ph-v1` | `sig_hybrid::verify`, `verify_with_context`, `verify_prehashed` |
 
 **What is promised.** Given the same stored bytes, the right key and the same
 context or associated data, every later release can return the same key, secret or

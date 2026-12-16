@@ -2,16 +2,19 @@
 
 **Status**: Implemented (0.20)
 **Modules**: `latticearc::primitives::aead::stream`,
-`latticearc::primitives::aead::key_wrap`, `latticearc::hybrid::kem_hybrid`
+`latticearc::primitives::aead::key_wrap`, `latticearc::hybrid::kem_hybrid`,
+`latticearc::hybrid::encrypt_hybrid`, `latticearc::hybrid::sig_hybrid`
 
 ## Overview
 
-This document specifies three formats whose output applications store:
+This document specifies five formats whose output applications store:
 
 1. the [streaming AEAD](#1-streaming-aead), for data of any length;
 2. the [committing key wrap](#2-committing-key-wrap), for one symmetric key;
 3. the [hybrid KEM](#3-hybrid-kem), which gives a recipient a 64-byte shared
-   secret.
+   secret;
+4. the [hybrid ciphertext](#4-hybrid-ciphertext), data encrypted to a recipient;
+5. the [hybrid signature](#5-hybrid-signature), in its three modes.
 
 It is normative and self-contained: with this text and the standard primitives
 below, a program that does not use LatticeArc can read the data. How long the
@@ -24,19 +27,22 @@ format, specified in that module's documentation.
 ### Notation and primitives
 
 - `a || b` is concatenation. `u32(n)` is `n` as 4 bytes, big-endian. `x[a..b]`
-  is bytes `a` to `b - 1`, counted from 0.
+  is bytes `a` to `b - 1`, counted from 0. A number in parentheses after a field
+  is its size in bytes: `version (1)` is the one version byte.
 - Text in quotes is its ASCII bytes, with no terminator and no length prefix.
-- `SHA-256` is FIPS 180-4. `HMAC(key, message)` is HMAC-SHA256 (FIPS 198-1).
+- `SHA-256` and `SHA-512` are FIPS 180-4. `HMAC(key, message)` is HMAC-SHA256
+  (FIPS 198-1).
 - `HKDF(ikm, salt, info, L)` is HKDF-SHA256, extract then expand (RFC 5869),
   with `L` output bytes.
 - `GCM(key, nonce, aad, plaintext)` is AES-256-GCM (SP 800-38D) with a 32-byte
   key and a 12-byte nonce. Its output is the ciphertext, as long as the
   plaintext, followed by the 16-byte tag.
 - `ML-KEM` is FIPS 203. `X25519` is RFC 7748, including its clamping of the
-  private key.
+  private key. Its base point `9` is the byte `0x09` followed by 31 zero bytes.
 
 A reader must compare commitments in constant time, and should report every
-failure that depends on a key in the same way.
+failure that depends on a key in the same way. Unless a section gives an order,
+checks may run in any order: data that fails one of them is refused.
 
 ## 1. Streaming AEAD
 
@@ -51,7 +57,7 @@ A stream is one 78-byte header and one or more segments.
 |---|---|---|---|
 | 0 | 1 | version | `0x02`, or `0x01` for the [older version](#version-1-of-the-stream) |
 | 1 | 1 | flags | `0x00` |
-| 2 | 4 | segment size `S` | `u32`, 64 to 16 777 216 |
+| 2 | 4 | segment size `S` | `u32`, 64 to 16 777 216, both included |
 | 6 | 1 | header length | `0x28` (40: this byte, the salt and the nonce prefix) |
 | 7 | 32 | salt | random per stream |
 | 39 | 7 | nonce prefix | random per stream |
@@ -66,9 +72,10 @@ part `i`, tag included:
 | `i >= 1`, not final | `S - 16` | `S` |
 | final | 0 up to the plaintext size above for the same `i` | plaintext + 16 |
 
-Every stream has exactly one final segment, and it is the last one. Empty data
-is a single final segment of 16 bytes. Data that exactly fills its segments may
-end with a full final segment or with an extra, empty one; both are valid.
+Every stream has exactly one final segment, and it is the last one: a reader that
+holds the segments as a list treats the last entry as final. Empty data is a
+single final segment of 16 bytes. Data that exactly fills its segments may end
+with a full final segment or with an extra, empty one; both are valid.
 
 The crate returns the header and each segment separately, and the application
 chooses where to keep them. If the segments are stored one after another,
@@ -94,7 +101,7 @@ stream.
 
 ### What a reader must refuse
 
-Before decrypting anything:
+Before decrypting anything, in any order:
 
 - an empty `aad`, or an all-zero `key`;
 - a header that is not exactly 78 bytes; an unknown version; flags other than
@@ -105,12 +112,13 @@ Before decrypting anything:
 
 For each segment:
 
-- a length that the segment table does not allow for its position;
+- a length that the segment table does not allow for its position, which for the
+  final segment includes any length under 16;
 - a GCM tag that does not verify for that index and last flag.
 
 Plaintext may be used segment by segment, but the data is complete only once the
 final segment has been accepted. A reader must report a stream that ends without
-one as truncated, and must refuse anything after it.
+one, or that has no segments, as truncated, and must refuse anything after it.
 
 ### Limits
 
@@ -128,9 +136,11 @@ Written by releases 0.13.0 to 0.15.x. The only differences are the version byte
 commitment = HMAC(key, "LatticeArc-v1-StreamAead-Commitment" || header[0..46])
 ```
 
-It does not cover `aad`. A wrong `aad` still fails, but only at the first
-segment, and someone who holds the key can build a stream that opens under two
-different values of `aad`. The crate therefore refuses version 1 unless the
+`segment_key`, `nonce_i` and `aad_i` are computed as in version 2.
+
+The commitment does not cover `aad`. A wrong `aad` still fails, but only at the
+first segment, and someone who holds the key can build a stream that opens under
+two different values of `aad`. The crate therefore refuses version 1 unless the
 caller passes `FormatPolicy::AllowV1`.
 
 ## 2. Committing key wrap
@@ -140,7 +150,8 @@ bytes that were used to wrap. `context` is not stored.
 
 ### Layout
 
-`n` is the length of the encrypted payload. A record is `61 + n` bytes.
+`n` is the length of the encrypted payload. A record is `61 + n` bytes, so a
+reader computes `n` as the record length minus 61.
 
 | Offset | Size | Field | Value |
 |---|---|---|---|
@@ -171,7 +182,8 @@ it. The stored nonce is the GCM nonce.
 ### What a reader must refuse
 
 - an empty `context`, or an all-zero `kek`;
-- a record shorter than 78 bytes or longer than 1 048 576, or an unknown version;
+- a record shorter than 78 bytes (61 plus the smallest payload: the length byte
+  and a 16-byte key) or longer than 1 048 576, or an unknown version;
 - a commitment that differs from the computed one, or a GCM tag that does not
   verify. Check both before reporting failure, so that the two cases look alike;
 - after decryption: a key length other than 16, 32 or 64; a key length greater
@@ -193,9 +205,12 @@ Written by releases 0.13.0 to 0.15.x. The only differences are the version byte
 commitment = HMAC(kek, "LatticeArc-v1-KeyWrap-Commitment" || version (1) || nonce)
 ```
 
-It does not cover `context`, which is then bound by the GCM tag alone; someone who
-holds `kek` can defeat that. The crate refuses version 1 unless the caller passes
-`FormatPolicy::AllowV1`.
+The GCM key, nonce and associated data are computed as in version 2, `u32(n)` and
+`context` included.
+
+The commitment does not cover `context`, which is then bound by the GCM tag
+alone; someone who holds `kek` can defeat that. The crate refuses version 1
+unless the caller passes `FormatPolicy::AllowV1`.
 
 ## 3. Hybrid KEM
 
@@ -222,11 +237,13 @@ The wire encoding, type tag `0x02` of [WIRE_FORMAT.md](WIRE_FORMAT.md):
 | 3 | ML-KEM-768 | 1088 | 1184 | 2400 | 1125 |
 | 5 | ML-KEM-1024 | 1568 | 1568 | 3168 | 1605 |
 
-The recipient holds an ML-KEM decapsulation key `dk` in the expanded encoding of
-FIPS 203 and a 32-byte X25519 private key `x_sk`. The recipient's public keys
-enter the derivation and can be computed from these: `x_pk = X25519(x_sk, 9)`,
-and the encapsulation key `ek` is the part of `dk` that starts at offset 768,
-1152 or 1536 for ML-KEM-512, 768 or 1024.
+The recipient holds an ML-KEM decapsulation key `dk` and a 32-byte X25519 private
+key `x_sk`. `dk` is the expanded encoding of FIPS 203, with the length given in the
+table, which also tells its parameter set; it is not the 64-byte seed. The
+recipient's public keys enter the derivation and can be computed from these:
+`x_pk = X25519(x_sk, 9)`, and `ek` is the part of `dk` with the length given in the
+table that starts at offset 768 (ML-KEM-512), 1152 (ML-KEM-768) or 1536
+(ML-KEM-1024).
 
 ### Shared secret
 
@@ -253,12 +270,14 @@ material for another step, such as the key wrap above through a KDF.
 
 ### What a reader must refuse
 
-- a record whose length is not exactly the one in the table; a wrong magic,
-  version or type tag; an unknown algorithm id;
+- a wrong magic, version or type tag; an unknown algorithm id; a record whose
+  length is not the one in the table for its algorithm id, even if it is the
+  length of another one;
 - an algorithm id that is not the parameter set of `dk`;
 - an empty `context`, where one is expected;
 - an `eph_pk` for which `ss_classical` is all zeros (the low-order points of
-  RFC 7748, section 6.1).
+  RFC 7748, section 6.1). Some X25519 libraries report an error for these points
+  instead of returning zeros; that is the same refusal.
 
 **A changed `kem_ct` or `eph_pk`, or a wrong key or context, is not an error at
 this level.** ML-KEM answers a changed ciphertext with an unrelated secret, and
@@ -277,6 +296,186 @@ The label ending in `-v1` is the only one this crate reads. Any change to `info`
 or to the order of the two secrets needs a new label. The wire version byte
 covers the layout of the record, not this derivation.
 
+## 4. Hybrid ciphertext
+
+Data encrypted to a recipient: an encapsulation of the [hybrid KEM](#3-hybrid-kem)
+and the data under AES-256-GCM.
+
+Inputs: the recipient's keys `dk` and `x_sk` as in section 3, and the two values
+of the sender's `HybridEncryptionContext`, neither of which is stored:
+
+- `app_info`, which names the purpose of the encryption. It is
+  `"LatticeArc-Hybrid-Encryption-v1"` unless the sender chose another with
+  `HybridEncryptionContext::with_explicit_info`. That one then takes the place of
+  the default; it is not added to it.
+- `aad`, the associated data. It is empty unless the sender gave one.
+
+### Layout
+
+The wire encoding, type tag `0x03` of [WIRE_FORMAT.md](WIRE_FORMAT.md). The
+algorithm id and `c` are those of [section 3](#3-hybrid-kem).
+
+| Offset | Size | Field | Value |
+|---|---|---|---|
+| 0 | 2 | magic | `0x4C 0x41` (`"LA"`) |
+| 2 | 1 | version | `0x01` |
+| 3 | 1 | type tag | `0x03` |
+| 4 | 1 | algorithm id | 1, 3 or 5 |
+| 5 | `c` | `kem_ct` | ML-KEM ciphertext |
+| 5 + `c` | 32 | `eph_pk` | ephemeral X25519 public key |
+| 37 + `c` | 12 | nonce | random per record |
+| 49 + `c` | 16 | tag | GCM tag |
+| 65 + `c` | 4 | `n` | `u32`, 0 to 104 857 600, both included |
+| 69 + `c` | `n` | ciphertext | as long as the plaintext |
+
+The tag is stored before the ciphertext, not after it.
+
+### Keys, nonces and associated data
+
+```text
+shared_secret     = the 64 bytes of section 3, in the form without a context
+key_info          = u32(len(app_info)) || app_info
+                 || u32(len(aad))      || aad
+                 || u32(32)            || x_pk
+                 || u32(len(ek))       || ek
+                 || u32(32)            || eph_pk
+                 || u32(len(kem_ct))   || kem_ct
+key               = HKDF(ikm = shared_secret, salt = 32 zero bytes, info = key_info, L = 32)
+ciphertext || tag = GCM(key, nonce, aad, plaintext)
+```
+
+All six parts of `key_info` are always present. An empty `app_info` or `aad` is
+allowed and contributes its length prefix, four zero bytes. `aad` is used twice,
+in `key_info` and as the GCM associated data.
+
+### What a reader must refuse
+
+- a wrong magic, version or type tag; an unknown algorithm id; an `n` above
+  104 857 600; a record whose length is not exactly `69 + c + n`;
+- an algorithm id that is not the parameter set of `dk`;
+- an `eph_pk` for which `ss_classical` is all zeros, as in section 3;
+- a GCM tag that does not verify. This is how a wrong key, a wrong `app_info` or
+  `aad`, or a changed `kem_ct`, `eph_pk`, nonce or ciphertext shows itself. No
+  plaintext may be used before the tag has been verified.
+
+### Limits
+
+The crate refuses an `aad` longer than 65 536 bytes, when encrypting and when
+decrypting.
+
+### Versions
+
+There is one version of this derivation. The wire version byte covers the layout of
+the record, not the derivation. If `app_info` is the sender's own, no label of the
+crate stands in `key_info`, so a changed derivation would need a new type tag, not
+only a new default label.
+
+## 5. Hybrid signature
+
+An ML-DSA signature and an Ed25519 signature over the same message. It is valid
+only if both are.
+
+Inputs: the signer's public key, the message `M`, the mode, and in two of the modes
+the caller's `context`. The signature record does not say which mode was used and
+does not contain `context`, so the verifier must know both.
+
+| Mode | Made by | Read with | `context` |
+|---|---|---|---|
+| plain | `sign` | `verify` | none |
+| context | `sign_with_context` | `verify_with_context` | 1 to 208 bytes |
+| pre-hashed | `sign_prehashed` | `verify_prehashed` | 1 to 208 bytes |
+
+### Layout
+
+The wire encodings, type tags `0x04` and `0x05` of [WIRE_FORMAT.md](WIRE_FORMAT.md).
+Both start with five bytes: the magic `0x4C 0x41`, the version `0x01`, the type tag
+and the algorithm id.
+
+| Record | Type tag | From offset 5 |
+|---|---|---|
+| public key | `0x04` | `ml_dsa_pk`, then `ed_pk` (32) |
+| signature | `0x05` | `ml_dsa_sig`, then `ed_sig` (64) |
+
+| Algorithm id | Parameter set | `ml_dsa_pk` | Public key record | `ml_dsa_sig` | Signature record |
+|---|---|---|---|---|---|
+| 2 | ML-DSA-44 | 1312 | 1349 | 2420 | 2489 |
+| 3 | ML-DSA-65 | 1952 | 1989 | 3309 | 3378 |
+| 5 | ML-DSA-87 | 2592 | 2629 | 4627 | 4696 |
+
+### Signed bytes
+
+Each mode has its own label for each parameter set. For ML-DSA-65; the other two
+have `44` or `87` in place of `65`:
+
+| Mode | `label` |
+|---|---|
+| plain | `"LatticeArc-Sig-hybrid-ml-dsa-65-ed25519-v1"` |
+| context | `"LatticeArc-Sig-hybrid-ml-dsa-65-ed25519-ctx-v1"` |
+| pre-hashed | `"LatticeArc-Sig-hybrid-ml-dsa-65-ed25519-ph-v1"` |
+
+`len(x) (1)` is the length of `x` in one byte.
+
+```text
+plain:
+  ctx    = label
+  ed_msg = SHA-512(label || 0x00 || M)
+  ML-DSA.Verify(ml_dsa_pk, M, ml_dsa_sig, ctx)
+  Ed25519.Verify(ed_pk, ed_msg, ed_sig)
+
+context:
+  ctx    = label || 0x00 || context
+  ed_msg = SHA-512(label || 0x00 || len(context) (1) || context || M)
+  ML-DSA.Verify(ml_dsa_pk, M, ml_dsa_sig, ctx)
+  Ed25519.Verify(ed_pk, ed_msg, ed_sig)
+
+pre-hashed:
+  ctx    = label || 0x00 || context
+  HashML-DSA.Verify(ml_dsa_pk, M, ml_dsa_sig, ctx, SHA-512)
+  Ed25519ph.Verify(ed_pk, M, ed_sig, ctx)
+```
+
+- `ML-DSA.Verify` and `HashML-DSA.Verify` are algorithms 3 and 5 of FIPS 204, with
+  `ctx` as the context string. The message `M'` they build is
+  `0x00 || len(ctx) (1) || ctx || M`, and for the pre-hashed mode
+  `0x01 || len(ctx) (1) || ctx || OID || SHA-512(M)`, where `OID` is the 11 bytes
+  `06 09 60 86 48 01 65 03 04 02 03`.
+- `Ed25519.Verify` is plain Ed25519 (RFC 8032, section 5.1.7) whose message is the
+  64 bytes of `ed_msg`.
+- `Ed25519ph.Verify` is the pre-hashed variant of the same section, with `ctx` as
+  its context. It hashes `M` with SHA-512 itself; `M` is not hashed twice.
+
+In the pre-hashed mode the crate takes `SHA-512(M)` from the caller in place of `M`.
+
+### What a verifier must refuse
+
+- a record with a wrong magic, version or type tag, an unknown algorithm id, or a
+  length that is not the one in the table for its algorithm id;
+- a signature whose algorithm id is not that of the public key;
+- in the context and pre-hashed modes, a `context` that is empty or longer than
+  208 bytes;
+- an `ml_dsa_sig` or an `ed_sig` that does not verify. Check both before reporting
+  failure, and do not report which one failed;
+- an `ed_pk`, or an `R` (the first 32 bytes of `ed_sig`), that is a point of small
+  order: a point `P` for which `[8]P` is the identity. With such a key, one
+  signature can fit many messages. RFC 8032 does not ask for this check and not
+  every library makes it.
+
+For Ed25519 the crate checks the equation `[S]B = R + [k]A`, without multiplying it
+by the cofactor 8.
+
+### Limits
+
+In the plain and context modes the crate refuses a message longer than its signature
+input limit (`max_signature_size_bytes`, 64 KiB by default, configurable). The
+pre-hashed mode has no limit on `M`.
+
+### Versions
+
+The labels ending in `-v1` are the only ones this crate reads. Any change to the
+signed bytes needs a new label. ML-DSA signing draws fresh randomness, so signing the
+same message again gives other bytes; only verification can be compared with the
+vectors.
+
 ## Test vectors
 
 `latticearc/tests/fixtures/encryption-formats.json` holds known-answer vectors,
@@ -288,9 +487,16 @@ removed; new ones are only added.
 | `stream` | `key_hex`, `aad_hex`, `header_hex`, `segments_hex` in order | `plaintext_hex`, all parts joined |
 | `key_wrap` | `kek_hex`, `context_hex`, `record_hex` | `key_hex` |
 | `hybrid_kem` | `ml_kem_dk_hex`, `x25519_sk_hex`, `context_hex` (`null`: no context), `record_hex` | `shared_secret_hex` |
+| `hybrid_ciphertext` | `ml_kem_dk_hex`, `x25519_sk_hex`, `info_hex` (`app_info`; `null`: the default), `aad_hex`, `record_hex` | `plaintext_hex` |
+| `hybrid_signature` | `mode` (`plain`, `context` or `prehashed`), `public_key_hex`, `message_hex` (`M`), `context_hex` (`null`: none), `signature_hex` | none: both signatures verify |
 
-`version` is the version byte; the version 1 vectors need `AllowV1`. Each list has
-a companion ending in `_must_refuse`, with the same inputs and no expected
-output. Where the format has a commitment and a tag, those of the refused records
-are valid, so only the rule named by the vector can reject them.
+`name` describes the vector. `version`, in the first two lists only, repeats the
+version byte of the header or record; the version 1 vectors need `AllowV1`. An
+empty string is a value of length zero, not a missing one.
+
+Each list has a companion ending in `_must_refuse`, with the same inputs and no
+expected output. Commitments, tags and signatures in them are valid unless `name`
+says otherwise, so checking those alone is not enough to refuse them. The two
+signatures named `…-read-as-…` are valid in the mode they were made in.
+
 `latticearc/tests/encryption_formats_kat.rs` checks all of them.
