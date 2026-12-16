@@ -1,0 +1,250 @@
+//! Known-answer vectors for `docs/ENCRYPTION_FORMATS.md`: the streaming AEAD,
+//! the committing key wrap and the hybrid KEM.
+//!
+//! `fixtures/encryption-formats.json` stands for data that users have already
+//! stored. **Its vectors are never edited, regenerated or removed, only added
+//! to.** If a change to the crate makes one of them fail, the change is wrong.
+//!
+//! Each test opens the stored bytes through the public API, compares the
+//! result, and checks that a change to any byte of any field is refused.
+#![allow(clippy::unwrap_used, clippy::indexing_slicing)]
+
+use latticearc::hybrid::kem_hybrid::{HybridKemSecretKey, decapsulate, decapsulate_with_context};
+use latticearc::primitives::aead::key_wrap::{WrappedKey, unwrap_key, unwrap_key_with_policy};
+use latticearc::primitives::aead::stream::StreamDecryptor;
+use latticearc::primitives::aead::{AeadError, FormatPolicy};
+use latticearc::primitives::kem::MlKemSecurityLevel;
+use latticearc::{EncapsulatedKey, WireEncode};
+use serde::Deserialize;
+
+#[derive(Deserialize)]
+struct Fixtures {
+    stream: Vec<Stream>,
+    stream_must_refuse: Vec<Stream>,
+    key_wrap: Vec<Wrap>,
+    key_wrap_must_refuse: Vec<Wrap>,
+    hybrid_kem: Vec<Kem>,
+    hybrid_kem_must_refuse: Vec<Kem>,
+}
+
+#[derive(Deserialize)]
+struct Stream {
+    name: String,
+    version: u8,
+    key_hex: String,
+    aad_hex: String,
+    header_hex: String,
+    segments_hex: Vec<String>,
+    plaintext_hex: Option<String>,
+}
+
+#[derive(Deserialize)]
+struct Wrap {
+    name: String,
+    version: u8,
+    kek_hex: String,
+    context_hex: String,
+    record_hex: String,
+    key_hex: Option<String>,
+}
+
+#[derive(Deserialize)]
+struct Kem {
+    name: String,
+    ml_kem_dk_hex: String,
+    x25519_sk_hex: String,
+    context_hex: Option<String>,
+    record_hex: String,
+    shared_secret_hex: Option<String>,
+}
+
+fn fixtures() -> Fixtures {
+    serde_json::from_str(include_str!("fixtures/encryption-formats.json")).unwrap()
+}
+
+fn unhex(s: &str) -> Vec<u8> {
+    hex::decode(s).unwrap()
+}
+
+/// Every copy of `bytes` with one bit of one byte changed.
+fn each_byte_changed(bytes: &[u8]) -> impl Iterator<Item = Vec<u8>> + '_ {
+    (0..bytes.len()).map(|i| {
+        let mut changed = bytes.to_vec();
+        changed[i] ^= 1;
+        changed
+    })
+}
+
+fn unhex32(s: &str) -> [u8; 32] {
+    unhex(s).try_into().unwrap()
+}
+
+fn open_stream(
+    key: &[u8; 32],
+    aad: &[u8],
+    header: &[u8],
+    segments: &[Vec<u8>],
+    policy: FormatPolicy,
+) -> Result<Vec<u8>, AeadError> {
+    let mut decryptor = StreamDecryptor::new_with_policy(key, aad, header, policy)?;
+    let mut plaintext = Vec::new();
+    if let Some((last, others)) = segments.split_last() {
+        for segment in others {
+            plaintext.extend_from_slice(&decryptor.open_next(segment, false)?);
+        }
+        plaintext.extend_from_slice(&decryptor.open_next(last, true)?);
+    }
+    Ok(plaintext)
+}
+
+#[test]
+fn stream_vectors_open_and_changes_are_refused() {
+    let f = fixtures();
+    assert!(!f.stream.is_empty() && !f.stream_must_refuse.is_empty());
+    for v in &f.stream {
+        let (key, aad, header) = (unhex32(&v.key_hex), unhex(&v.aad_hex), unhex(&v.header_hex));
+        let segments: Vec<Vec<u8>> = v.segments_hex.iter().map(|s| unhex(s)).collect();
+        let expected = unhex(v.plaintext_hex.as_ref().unwrap());
+        let allow = FormatPolicy::AllowV1;
+
+        assert_eq!(header[0], v.version, "{}", v.name);
+        assert_eq!(open_stream(&key, &aad, &header, &segments, allow).unwrap(), expected);
+        let by_default = open_stream(&key, &aad, &header, &segments, FormatPolicy::default());
+        if v.version == 1 {
+            assert!(matches!(by_default, Err(AeadError::LegacyFormatRejected)), "{}", v.name);
+        } else {
+            assert_eq!(by_default.unwrap(), expected, "{}", v.name);
+        }
+
+        for bad in each_byte_changed(&header) {
+            assert!(open_stream(&key, &aad, &bad, &segments, allow).is_err(), "{}", v.name);
+        }
+        for bad in each_byte_changed(&key) {
+            let bad = bad.try_into().unwrap();
+            assert!(open_stream(&bad, &aad, &header, &segments, allow).is_err(), "{}", v.name);
+        }
+        for bad in each_byte_changed(&aad) {
+            assert!(open_stream(&key, &bad, &header, &segments, allow).is_err(), "{}", v.name);
+        }
+        for i in 0..segments.len() {
+            for bad in each_byte_changed(&segments[i]) {
+                let mut changed = segments.clone();
+                changed[i] = bad;
+                assert!(open_stream(&key, &aad, &header, &changed, allow).is_err(), "{}", v.name);
+            }
+        }
+        // Cut short after any earlier segment, the new last one is not final.
+        for n in 1..segments.len() {
+            assert!(open_stream(&key, &aad, &header, &segments[..n], allow).is_err());
+        }
+    }
+    for v in &f.stream_must_refuse {
+        let segments: Vec<Vec<u8>> = v.segments_hex.iter().map(|s| unhex(s)).collect();
+        let (key, aad, header) = (unhex32(&v.key_hex), unhex(&v.aad_hex), unhex(&v.header_hex));
+        let opened = open_stream(&key, &aad, &header, &segments, FormatPolicy::AllowV1);
+        assert!(matches!(opened, Err(AeadError::DecryptionFailed(_))), "{}", v.name);
+    }
+}
+
+fn open_wrap(kek: &[u8; 32], context: &[u8], record: &[u8]) -> Result<Vec<u8>, AeadError> {
+    let wrapped = WrappedKey::from_bytes(record)?;
+    unwrap_key_with_policy(kek, &wrapped, context, FormatPolicy::AllowV1).map(|key| key.to_vec())
+}
+
+#[test]
+fn key_wrap_vectors_open_and_changes_are_refused() {
+    let f = fixtures();
+    assert!(!f.key_wrap.is_empty() && !f.key_wrap_must_refuse.is_empty());
+    for v in &f.key_wrap {
+        let (kek, context, record) =
+            (unhex32(&v.kek_hex), unhex(&v.context_hex), unhex(&v.record_hex));
+        let expected = unhex(v.key_hex.as_ref().unwrap());
+
+        assert_eq!(record[0], v.version, "{}", v.name);
+        assert_eq!(open_wrap(&kek, &context, &record).unwrap(), expected, "{}", v.name);
+        let wrapped = WrappedKey::from_bytes(&record).unwrap();
+        let by_default = unwrap_key(&kek, &wrapped, &context);
+        if v.version == 1 {
+            assert!(matches!(by_default, Err(AeadError::LegacyFormatRejected)), "{}", v.name);
+        } else {
+            assert_eq!(by_default.unwrap().as_slice(), expected, "{}", v.name);
+        }
+
+        for bad in each_byte_changed(&record) {
+            assert!(open_wrap(&kek, &context, &bad).is_err(), "{}", v.name);
+        }
+        for bad in each_byte_changed(&kek) {
+            let bad = bad.try_into().unwrap();
+            assert!(open_wrap(&bad, &context, &record).is_err(), "{}", v.name);
+        }
+        for bad in each_byte_changed(&context) {
+            assert!(open_wrap(&kek, &bad, &record).is_err(), "{}", v.name);
+        }
+        for n in 0..record.len() {
+            assert!(open_wrap(&kek, &context, &record[..n]).is_err(), "{}", v.name);
+        }
+    }
+    for v in &f.key_wrap_must_refuse {
+        let opened = open_wrap(&unhex32(&v.kek_hex), &unhex(&v.context_hex), &unhex(&v.record_hex));
+        assert!(matches!(opened, Err(AeadError::DecryptionFailed(_))), "{}", v.name);
+    }
+}
+
+fn kem_secret_key(v: &Kem) -> HybridKemSecretKey {
+    let dk = unhex(&v.ml_kem_dk_hex);
+    // Parameter set and position of the encapsulation key inside the decapsulation key.
+    let (level, ek) = match dk.len() {
+        1632 => (MlKemSecurityLevel::MlKem512, 768..1568),
+        2400 => (MlKemSecurityLevel::MlKem768, 1152..2336),
+        _ => (MlKemSecurityLevel::MlKem1024, 1536..3104),
+    };
+    let seed = unhex32(&v.x25519_sk_hex);
+    HybridKemSecretKey::from_serialized(level, &dk, &dk[ek], &seed).unwrap()
+}
+
+/// `None` if the record is refused, otherwise the derived secret.
+fn open_kem(sk: &HybridKemSecretKey, context: Option<&[u8]>, record: &[u8]) -> Option<Vec<u8>> {
+    let encapsulated = EncapsulatedKey::from_wire(record).ok()?;
+    let secret = match context {
+        Some(context) => decapsulate_with_context(sk, &encapsulated, context),
+        None => decapsulate(sk, &encapsulated),
+    };
+    secret.ok().map(|s| s.expose_secret().to_vec())
+}
+
+#[test]
+fn hybrid_kem_vectors_open_and_changes_never_give_the_secret() {
+    const HEADER_LEN: usize = 5;
+    let f = fixtures();
+    assert!(!f.hybrid_kem.is_empty() && !f.hybrid_kem_must_refuse.is_empty());
+    for v in &f.hybrid_kem {
+        let sk = kem_secret_key(v);
+        let context = v.context_hex.as_ref().map(|c| unhex(c));
+        let (context, record) = (context.as_deref(), unhex(&v.record_hex));
+        let expected = unhex(v.shared_secret_hex.as_ref().unwrap());
+
+        assert_eq!(open_kem(&sk, context, &record).unwrap(), expected, "{}", v.name);
+
+        for (i, bad) in each_byte_changed(&record).enumerate() {
+            let opened = open_kem(&sk, context, &bad);
+            if i < HEADER_LEN {
+                assert!(opened.is_none(), "{}: header byte {i}", v.name);
+            } else {
+                // The KEM has no tag: a changed body gives an unrelated secret.
+                assert_ne!(opened.unwrap(), expected, "{}: byte {i}", v.name);
+            }
+        }
+        assert_ne!(open_kem(&sk, Some(b"other"), &record).unwrap(), expected, "{}", v.name);
+        if context.is_some() {
+            assert_ne!(open_kem(&sk, None, &record).unwrap(), expected, "{}", v.name);
+        }
+        assert!(open_kem(&sk, Some(b""), &record).is_none(), "{}", v.name);
+        assert!(open_kem(&sk, context, &record[..record.len() - 1]).is_none(), "{}", v.name);
+        assert!(open_kem(&sk, context, &[&record[..], &[0]].concat()).is_none(), "{}", v.name);
+    }
+    for v in &f.hybrid_kem_must_refuse {
+        let context = v.context_hex.as_ref().map(|c| unhex(c));
+        let opened = open_kem(&kem_secret_key(v), context.as_deref(), &unhex(&v.record_hex));
+        assert!(opened.is_none(), "{}", v.name);
+    }
+}

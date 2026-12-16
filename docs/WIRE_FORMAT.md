@@ -14,6 +14,10 @@ unwanted. Keys with metadata (use case, security level, expiry) keep using the
 [Portable Key Format](KEY_FORMAT.md); detached signatures keep their own
 [detached signature format](DETACHED_SIGNATURE_FORMAT.md).
 
+How the hybrid KEM shared secret is derived from a decoded `EncapsulatedKey`, and
+the layouts of the streaming AEAD and the key wrap, are specified in
+[ENCRYPTION_FORMATS.md](ENCRYPTION_FORMATS.md).
+
 ```rust
 use latticearc::{HybridCiphertext, WireEncode};
 
