@@ -1,6 +1,6 @@
 //! Known-answer vectors for `docs/ENCRYPTION_FORMATS.md`: the streaming AEAD,
-//! the committing key wrap, the hybrid KEM, the hybrid ciphertext and the hybrid
-//! signature.
+//! the committing key wrap, the hybrid KEM, the hybrid ciphertext, the hybrid
+//! signature and the hybrid signing key seed.
 //!
 //! `fixtures/encryption-formats.json` stands for data that users have already
 //! stored. **Its vectors are never edited, regenerated or removed, only added
@@ -13,11 +13,14 @@
 
 use latticearc::hybrid::encrypt_hybrid::{HybridEncryptionContext, decrypt_hybrid};
 use latticearc::hybrid::kem_hybrid::{HybridKemSecretKey, decapsulate, decapsulate_with_context};
-use latticearc::hybrid::sig_hybrid::{verify, verify_prehashed, verify_with_context};
+use latticearc::hybrid::sig_hybrid::{
+    generate_keypair_from_seed, sign, verify, verify_prehashed, verify_with_context,
+};
 use latticearc::primitives::aead::key_wrap::{WrappedKey, unwrap_key, unwrap_key_with_policy};
 use latticearc::primitives::aead::stream::StreamDecryptor;
 use latticearc::primitives::aead::{AeadError, FormatPolicy};
 use latticearc::primitives::kem::MlKemSecurityLevel;
+use latticearc::primitives::sig::ml_dsa::MlDsaParameterSet;
 use latticearc::{
     EncapsulatedKey, HybridCiphertext, HybridSigPublicKey, HybridSignature, WireEncode,
 };
@@ -36,6 +39,8 @@ struct Fixtures {
     hybrid_ciphertext_must_refuse: Vec<Ciphertext>,
     hybrid_signature: Vec<Signature>,
     hybrid_signature_must_refuse: Vec<Signature>,
+    hybrid_signing_key_seed: Vec<Seed>,
+    hybrid_signing_key_seed_must_refuse: Vec<Seed>,
 }
 
 #[derive(Deserialize)]
@@ -88,6 +93,15 @@ struct Signature {
     message_hex: String,
     context_hex: Option<String>,
     signature_hex: String,
+}
+
+#[derive(Deserialize)]
+struct Seed {
+    name: String,
+    parameter_set: String,
+    seed_hex: String,
+    ml_dsa_pk_hex: Option<String>,
+    ed25519_pk_hex: Option<String>,
 }
 
 fn fixtures() -> Fixtures {
@@ -329,7 +343,9 @@ fn hybrid_ciphertext_vectors_open_and_changes_are_refused() {
         }
         assert!(open_ciphertext(&sk, info, b"other", &record).is_none(), "{}", v.name);
         assert!(open_ciphertext(&sk, Some(b"other"), &aad, &record).is_none(), "{}", v.name);
-        assert!(open_ciphertext(&sk, Some(b""), &aad, &record).is_none(), "{}", v.name);
+        if info != Some(b"") {
+            assert!(open_ciphertext(&sk, Some(b""), &aad, &record).is_none(), "{}", v.name);
+        }
         if info.is_some() {
             assert!(open_ciphertext(&sk, None, &aad, &record).is_none(), "{}", v.name);
         }
@@ -423,5 +439,41 @@ fn hybrid_signature_vectors_verify_and_changes_are_refused() {
             &unhex(&v.signature_hex),
         );
         assert!(!accepted, "{}", v.name);
+    }
+}
+
+fn ml_dsa_parameter_set(name: &str) -> MlDsaParameterSet {
+    [MlDsaParameterSet::MlDsa44, MlDsaParameterSet::MlDsa65, MlDsaParameterSet::MlDsa87]
+        .into_iter()
+        .find(|set| set.name() == name)
+        .unwrap()
+}
+
+#[test]
+fn hybrid_signing_key_seeds_give_the_same_public_keys() {
+    let f = fixtures();
+    assert_eq!(f.hybrid_signing_key_seed.len(), 3, "one vector per parameter set");
+    for v in &f.hybrid_signing_key_seed {
+        let (seed, set) = (unhex32(&v.seed_hex), ml_dsa_parameter_set(&v.parameter_set));
+        let (pk, sk) = generate_keypair_from_seed(&seed, set).unwrap();
+        let ml_dsa_pk = unhex(v.ml_dsa_pk_hex.as_ref().unwrap());
+        let ed25519_pk = unhex(v.ed25519_pk_hex.as_ref().unwrap());
+
+        assert_eq!(pk.ml_dsa_pk(), ml_dsa_pk, "{}", v.name);
+        assert_eq!(pk.ed25519_pk(), ed25519_pk, "{}", v.name);
+
+        // A signature by the rebuilt keys verifies under the stored public keys.
+        let stored = HybridSigPublicKey::new(set, ml_dsa_pk, ed25519_pk).unwrap();
+        let signature = sign(&sk, b"example message").unwrap();
+        assert!(verify(&stored, b"example message", &signature).unwrap(), "{}", v.name);
+
+        let (other, _) = generate_keypair_from_seed(&seed.map(|b| b ^ 1), set).unwrap();
+        assert_ne!(other.ml_dsa_pk(), pk.ml_dsa_pk(), "{}", v.name);
+        assert_ne!(other.ed25519_pk(), pk.ed25519_pk(), "{}", v.name);
+    }
+    assert!(!f.hybrid_signing_key_seed_must_refuse.is_empty());
+    for v in &f.hybrid_signing_key_seed_must_refuse {
+        let set = ml_dsa_parameter_set(&v.parameter_set);
+        assert!(generate_keypair_from_seed(&unhex32(&v.seed_hex), set).is_err(), "{}", v.name);
     }
 }

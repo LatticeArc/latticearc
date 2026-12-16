@@ -15,12 +15,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   earlier version only "for at least one minor release", which is too short for
   data kept for years. New rule 7 states that the stored formats it lists (data
   written by 0.13.0 or later) stay readable for the life of the crate, possibly
-  behind an explicit opt-in such as `FormatPolicy::AllowV1`. It does not promise
-  that old versions are written, or read by default. No code change.
+  behind an explicit opt-in such as `FormatPolicy::AllowV1`. It also covers the
+  derivation behind `generate_keypair_from_seed`: a stored seed keeps giving the
+  same public key. It does not promise that old versions are written, or read by
+  default. No code change.
 - New `docs/ENCRYPTION_FORMATS.md`: a byte-level specification of the streaming
-  AEAD, the committing key wrap, the hybrid KEM, the hybrid ciphertext and the
-  three hybrid signature modes, complete enough to read the data without this
-  crate. Known-answer vectors for all of them are in
+  AEAD, the committing key wrap, the hybrid KEM, the hybrid ciphertext, the
+  three hybrid signature modes and the derivation of signing keys from a stored
+  seed, complete enough to read the data without this crate. Known-answer
+  vectors for all of them are in
   `latticearc/tests/fixtures/encryption-formats.json` and are never edited, only
   added to.
 - `hybrid::kem_hybrid`: the module diagram left the ML-KEM public key, the ML-KEM

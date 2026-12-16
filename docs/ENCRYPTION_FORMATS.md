@@ -7,14 +7,16 @@
 
 ## Overview
 
-This document specifies five formats whose output applications store:
+This document specifies six formats that applications store:
 
 1. the [streaming AEAD](#1-streaming-aead), for data of any length;
 2. the [committing key wrap](#2-committing-key-wrap), for one symmetric key;
 3. the [hybrid KEM](#3-hybrid-kem), which gives a recipient a 64-byte shared
    secret;
 4. the [hybrid ciphertext](#4-hybrid-ciphertext), data encrypted to a recipient;
-5. the [hybrid signature](#5-hybrid-signature), in its three modes.
+5. the [hybrid signature](#5-hybrid-signature), in its three modes;
+6. the [hybrid signing key seed](#6-hybrid-signing-key-seed), 32 bytes from which
+   both signing keys are rebuilt.
 
 It is normative and self-contained: with this text and the standard primitives
 below, a program that does not use LatticeArc can read the data. How long the
@@ -274,6 +276,8 @@ material for another step, such as the key wrap above through a KDF.
   length is not the one in the table for its algorithm id, even if it is the
   length of another one;
 - an algorithm id that is not the parameter set of `dk`;
+- a `dk` in which the 32 bytes after `ek` are not SHA3-256 of `ek` (the check of
+  FIPS 203, section 7.3, which many ML-KEM libraries make themselves);
 - an empty `context`, where one is expected;
 - an `eph_pk` for which `ss_classical` is all zeros (the low-order points of
   RFC 7748, section 6.1). Some X25519 libraries report an error for these points
@@ -352,11 +356,13 @@ in `key_info` and as the GCM associated data.
 
 - a wrong magic, version or type tag; an unknown algorithm id; an `n` above
   104 857 600; a record whose length is not exactly `69 + c + n`;
-- an algorithm id that is not the parameter set of `dk`;
-- an `eph_pk` for which `ss_classical` is all zeros, as in section 3;
+- an algorithm id that is not the parameter set of `dk`, a `dk` that fails the hash
+  check, or an `eph_pk` for which `ss_classical` is all zeros, as in section 3;
 - a GCM tag that does not verify. This is how a wrong key, a wrong `app_info` or
-  `aad`, or a changed `kem_ct`, `eph_pk`, nonce or ciphertext shows itself. No
-  plaintext may be used before the tag has been verified.
+  `aad`, or a changed `kem_ct`, `eph_pk`, nonce or ciphertext shows itself.
+
+The checks may run in any order, but no plaintext may be used before the tag has been
+verified.
 
 ### Limits
 
@@ -413,7 +419,9 @@ have `44` or `87` in place of `65`:
 | context | `"LatticeArc-Sig-hybrid-ml-dsa-65-ed25519-ctx-v1"` |
 | pre-hashed | `"LatticeArc-Sig-hybrid-ml-dsa-65-ed25519-ph-v1"` |
 
-`len(x) (1)` is the length of `x` in one byte.
+`len(x) (1)` is the length of `x` in one byte. `M` is the raw message in every mode,
+never its digest. In the pre-hashed mode each half hashes `M` once: the ML-DSA half
+puts `SHA-512(M)` into `M'`, and the Ed25519 half uses it as `PH(M)` of RFC 8032.
 
 ```text
 plain:
@@ -434,6 +442,9 @@ pre-hashed:
   Ed25519ph.Verify(ed_pk, M, ed_sig, ctx)
 ```
 
+`context` is limited to 208 bytes because FIPS 204 and RFC 8032 allow a `ctx` of at
+most 255 bytes, and the longest label (46) and the zero byte take 47.
+
 - `ML-DSA.Verify` and `HashML-DSA.Verify` are algorithms 3 and 5 of FIPS 204, with
   `ctx` as the context string. The message `M'` they build is
   `0x00 || len(ctx) (1) || ctx || M`, and for the pre-hashed mode
@@ -442,9 +453,11 @@ pre-hashed:
 - `Ed25519.Verify` is plain Ed25519 (RFC 8032, section 5.1.7) whose message is the
   64 bytes of `ed_msg`.
 - `Ed25519ph.Verify` is the pre-hashed variant of the same section, with `ctx` as
-  its context. It hashes `M` with SHA-512 itself; `M` is not hashed twice.
+  its context.
 
-In the pre-hashed mode the crate takes `SHA-512(M)` from the caller in place of `M`.
+The crate's API differs in one point: `sign_prehashed` and `verify_prehashed` take the
+64 bytes of `SHA-512(M)` as an argument, so that the caller can hash a large `M` in
+pieces. The signed bytes are the ones above.
 
 ### What a verifier must refuse
 
@@ -455,18 +468,36 @@ In the pre-hashed mode the crate takes `SHA-512(M)` from the caller in place of 
   208 bytes;
 - an `ml_dsa_sig` or an `ed_sig` that does not verify. Check both before reporting
   failure, and do not report which one failed;
-- an `ed_pk`, or an `R` (the first 32 bytes of `ed_sig`), that is a point of small
-  order: a point `P` for which `[8]P` is the identity. With such a key, one
-  signature can fit many messages. RFC 8032 does not ask for this check and not
-  every library makes it.
+- an `ed_pk` or an `R` that is a point of small order, see below.
 
-For Ed25519 the crate checks the equation `[S]B = R + [k]A`, without multiplying it
-by the cofactor 8.
+The checks may run in any order. All but those of the first and third item should be
+reported in the same way.
+
+`ed_sig` is `R` (32 bytes) followed by `S` (32 bytes, little-endian). `ed_pk` and `R`
+encode points: 255 bits of `y`, little-endian, then the sign bit of `x`. With `A` the
+point of `ed_pk`, the crate does the following:
+
+- It refuses an `S` that is not below the group order `L`, and an `ed_pk` or `R` that
+  does not decode to a point of the curve.
+- It refuses an `ed_pk` or `R` of small order. RFC 8032 does not ask for this check
+  and not every library makes it; without it, one signature can fit many messages.
+  The standard way is to decode the point `P`, compute `[8]P` by doubling it three
+  times, and refuse it if the result is the identity. Comparing the bytes with a list
+  of the eight canonical encodings is not enough: these points have other encodings
+  that also decode.
+- It computes `[S]B - [k]A`, without multiplying by the cofactor 8, and compares its
+  canonical encoding with the bytes of `R`. This refuses every `R` that is not encoded
+  canonically.
+- It does not refuse an `ed_pk` merely because it is not encoded canonically (a `y` of
+  `p = 2^255 - 19` or more): `y` is reduced modulo `p`, and the bytes as stored enter
+  `k`. RFC 8032 refuses such a key when decoding it. A verifier may do so too, because
+  key generation never produces one.
 
 ### Limits
 
 In the plain and context modes the crate refuses a message longer than its signature
-input limit (`max_signature_size_bytes`, 64 KiB by default, configurable). The
+input limit (`max_signature_size_bytes`, configurable; by default 65 536 bytes are
+still accepted). It is a limit of the crate, not a rule for other verifiers. The
 pre-hashed mode has no limit on `M`.
 
 ### Versions
@@ -475,6 +506,47 @@ The labels ending in `-v1` are the only ones this crate reads. Any change to the
 signed bytes needs a new label. ML-DSA signing draws fresh randomness, so signing the
 same message again gives other bytes; only verification can be compared with the
 vectors.
+
+## 6. Hybrid signing key seed
+
+`generate_keypair_from_seed` (at the crate root
+`generate_hybrid_signing_keypair_from_seed`) rebuilds both signing keys of
+[section 5](#5-hybrid-signature) from one 32-byte seed, so that an application can
+store the seed alone.
+
+### Layout
+
+32 bytes, with no version and no parameter set. The application must know which
+ML-DSA parameter set it uses. The seed must come from a cryptographic random
+generator, and it must be kept like the private keys it stands for.
+
+### Keys
+
+```text
+xi                     = HKDF(ikm = seed, salt = 32 zero bytes, info = "latticearc/v1/ml-dsa-seed", L = 32)
+ed_seed                = HKDF(ikm = seed, salt = 32 zero bytes, info = "latticearc/v1/ed25519-seed", L = 32)
+(ml_dsa_pk, ml_dsa_sk) = ML-DSA.KeyGen_internal(xi)
+ed_pk                  = the Ed25519 public key of the private key ed_seed
+```
+
+`ML-DSA.KeyGen_internal` is algorithm 6 of FIPS 204, for the chosen parameter set.
+`ed_seed` is the 32-byte private key of RFC 8032, section 5.1.5, which hashes it
+itself. The parameter set does not enter HKDF, so the same seed gives the same Ed25519
+key with all three.
+
+### What a reader must refuse
+
+- a seed that is not 32 bytes, or that is all zeros.
+
+### Versions
+
+The two labels are the only ones this crate reads. Another label, salt or order would
+give a stored seed other keys without any error, so a changed derivation needs new
+labels and a new function, and this one stays.
+
+The same seed and parameter set give the same public key, and signatures made with the
+rebuilt keys verify under it. The signatures themselves differ each time, as described
+in section 5.
 
 ## Test vectors
 
@@ -488,7 +560,8 @@ removed; new ones are only added.
 | `key_wrap` | `kek_hex`, `context_hex`, `record_hex` | `key_hex` |
 | `hybrid_kem` | `ml_kem_dk_hex`, `x25519_sk_hex`, `context_hex` (`null`: no context), `record_hex` | `shared_secret_hex` |
 | `hybrid_ciphertext` | `ml_kem_dk_hex`, `x25519_sk_hex`, `info_hex` (`app_info`; `null`: the default), `aad_hex`, `record_hex` | `plaintext_hex` |
-| `hybrid_signature` | `mode` (`plain`, `context` or `prehashed`), `public_key_hex`, `message_hex` (`M`), `context_hex` (`null`: none), `signature_hex` | none: both signatures verify |
+| `hybrid_signature` | `mode` (`plain`, `context` or `prehashed`), `public_key_hex`, `message_hex` (`M`, the raw message in every mode), `context_hex` (`null`: none), `signature_hex` | none: both signatures verify |
+| `hybrid_signing_key_seed` | `parameter_set`, `seed_hex` | `ml_dsa_pk_hex`, `ed25519_pk_hex` |
 
 `name` describes the vector. `version`, in the first two lists only, repeats the
 version byte of the header or record; the version 1 vectors need `AllowV1`. An

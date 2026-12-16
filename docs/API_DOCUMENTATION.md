@@ -831,7 +831,7 @@ pub enum DecryptKey<'a> {
 - [NIST Compliance](NIST_COMPLIANCE.md) — FIPS 203–205, draft 206 conformance details
 - [Key Format](KEY_FORMAT.md) — LatticeArc Portable Key (LPK) schema, JSON + CBOR
 - [Binary Wire Format](WIRE_FORMAT.md) — versioned binary encoding for hybrid keys, ciphertexts and signatures, with its compatibility policy
-- [Encryption Formats](ENCRYPTION_FORMATS.md) — byte-level specification of the streaming AEAD, the committing key wrap, the hybrid KEM, hybrid ciphertexts and hybrid signatures
+- [Encryption Formats](ENCRYPTION_FORMATS.md) — byte-level specification of the streaming AEAD, the committing key wrap, the hybrid KEM, hybrid ciphertexts, hybrid signatures and signing key seeds
 - [API Reference](https://docs.rs/latticearc) — generated docs on docs.rs
 
 ---

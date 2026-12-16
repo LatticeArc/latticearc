@@ -751,7 +751,9 @@ fn derive_hybrid_sub_seeds(seed: &[u8; 32]) -> Result<HybridSubSeeds, HybridSign
 /// — and the Ed25519 private key (RFC 8032 §5.1.5). Both legs pass their
 /// pairwise consistency tests before the pair is returned. The determinism
 /// vectors in `tests/src/validation/nist_kat/hybrid_sig_seed_kat.rs` pin the
-/// derivation for all three parameter sets.
+/// derivation for all three parameter sets. It is specified in
+/// `docs/ENCRYPTION_FORMATS.md` and does not change in later releases
+/// (`docs/WIRE_FORMAT.md`, rule 7), so the seed alone may be stored.
 ///
 /// Signing keys only: ML-KEM keygen has no seed entry point in the
 /// FIPS-validated backend, so hybrid KEM keys stay random.

@@ -375,7 +375,7 @@ Stored data is treated differently from the API: the formats listed in [WIRE_FOR
 | [Unified API Guide](docs/UNIFIED_API_GUIDE.md) | Zero-trust sessions, all 22 use cases, PQ-only mode |
 | [Key Format Specification](docs/KEY_FORMAT.md) | LatticeArc Portable Key (LPK) schema, JSON + CBOR |
 | [Binary Wire Format](docs/WIRE_FORMAT.md) | Versioned binary encoding for hybrid keys, ciphertexts and signatures; compatibility policy |
-| [Encryption Formats](docs/ENCRYPTION_FORMATS.md) | Byte-level specification of the streaming AEAD, the committing key wrap, the hybrid KEM, hybrid ciphertexts and hybrid signatures, with test vectors |
+| [Encryption Formats](docs/ENCRYPTION_FORMATS.md) | Byte-level specification of the streaming AEAD, the committing key wrap, the hybrid KEM, hybrid ciphertexts, hybrid signatures and signing key seeds, with test vectors |
 | [Ecosystem Map](docs/ECOSYSTEM.md) | Comparison with OpenSSL, aws-lc-rs, liboqs, RustCrypto, age, Sequoia |
 | [NIST Compliance](docs/NIST_COMPLIANCE.md) | Per-algorithm FIPS conformance status |
 | [Formal Verification](docs/FORMAL_VERIFICATION.md) | Complete Kani proof inventory |

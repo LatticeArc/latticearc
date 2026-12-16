@@ -15,9 +15,9 @@ unwanted. Keys with metadata (use case, security level, expiry) keep using the
 [detached signature format](DETACHED_SIGNATURE_FORMAT.md).
 
 What is done with the decoded values (the hybrid KEM shared secret, the key of a
-hybrid ciphertext, the bytes a hybrid signature signs), and the layouts of the
-streaming AEAD and the key wrap, are specified in
-[ENCRYPTION_FORMATS.md](ENCRYPTION_FORMATS.md).
+hybrid ciphertext, the bytes a hybrid signature signs), how signing keys are
+rebuilt from a stored seed, and the layouts of the streaming AEAD and the key
+wrap, are specified in [ENCRYPTION_FORMATS.md](ENCRYPTION_FORMATS.md).
 
 ```rust
 use latticearc::{HybridCiphertext, WireEncode};
@@ -244,12 +244,15 @@ Rule 7 covers data written by release 0.13.0 or later in these formats:
 | [Hybrid KEM shared secret](ENCRYPTION_FORMATS.md#3-hybrid-kem), with and without a context | no version byte; label `LatticeArc-Hybrid-KEM-SS-v1` | `decapsulate_with_context`, `decapsulate` |
 | [Hybrid ciphertext](ENCRYPTION_FORMATS.md#4-hybrid-ciphertext) key derivation | no version byte; the `info` of `HybridEncryptionContext`, `LatticeArc-Hybrid-Encryption-v1` by default | `decrypt_hybrid` |
 | [Hybrid signature](ENCRYPTION_FORMATS.md#5-hybrid-signature) transcripts: plain, with a context, pre-hashed | no version byte; labels `LatticeArc-Sig-hybrid-ml-dsa-{44,65,87}-ed25519-v1`, `…-ctx-v1`, `…-ph-v1` | `sig_hybrid::verify`, `verify_with_context`, `verify_prehashed` |
+| [Hybrid signing key seed](ENCRYPTION_FORMATS.md#6-hybrid-signing-key-seed), 32 bytes, with every ML-DSA parameter set | no version byte; labels `latticearc/v1/ml-dsa-seed` and `latticearc/v1/ed25519-seed` | `sig_hybrid::generate_keypair_from_seed` |
 
 **What is promised.** Given the same stored bytes, the right key and the same
-context or associated data, every later release can return the same key, secret or
-plaintext, or verify the same signature. The formats without a version byte are
-listed because an encoding is of no use if the derivation or transcript behind it
-changes: such a change gets a new label, and the old one stays readable.
+context or associated data, every later release can return the same key, secret
+or plaintext, or verify the same signature. The same seed and parameter set give
+the same public key, and signatures that verify under it. The formats without a
+version byte are listed because an encoding is of no use if the derivation or
+transcript behind it changes: such a change gets a new label, and the old one
+stays readable.
 
 **What is not promised.**
 
