@@ -51,7 +51,21 @@ jobs:
         uses: github/codeql-action/init@24c54180a607b1449ed407dd24f251e4e9147c8d # v4
         with:
           languages: rust
+          # Rust is extracted from source. `paths-ignore` below only applies
+          # in this build mode, so it is set explicitly.
+          build-mode: none
           queries: security-extended,security-and-quality
+          # Test, example, fuzz and benchmark code uses fixed keys, nonces and
+          # passwords on purpose (known-answer tests, timing harnesses), which
+          # the hard-coded-value and cleartext-logging queries report as
+          # alerts. Library code, including its inline #[cfg(test)] modules,
+          # is still analysed.
+          config: |
+            paths-ignore:
+              - '**/tests/**'
+              - '**/examples/**'
+              - 'fuzz/**'
+              - '**/benches/**'
         env:
           CODEQL_ENABLE_EXPERIMENTAL_FEATURES: true
 
