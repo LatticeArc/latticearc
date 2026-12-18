@@ -7,7 +7,7 @@
 
 ## Executive Summary
 
-All dependencies vetted for security (audits, memory safety), licensing (Apache/MIT/BSD — no copyleft), standards compliance (FIPS 203–205, draft 206), and supply chain (crates.io only). **417 lockfile entries across 389 distinct crates** — the two numbers differ because several crates resolve at two major versions at once; see "Crates resolved at two major versions" below.
+All dependencies vetted for security (audits, memory safety), licensing (Apache/MIT/BSD — no copyleft), standards compliance (FIPS 203–205, draft 206), and supply chain (crates.io only). **445 lockfile entries across 418 distinct crates** — the two numbers differ because several crates resolve at two major versions at once; see "Crates resolved at two major versions" below.
 
 ```mermaid
 flowchart TB
@@ -21,7 +21,7 @@ flowchart TB
 
     subgraph "NIST PQ Signatures"
         F204["fips204 0.5.1\nML-DSA"]
-        F205["fips205 0.4.1\nSLH-DSA"]
+        F205["fips205 0.5.0\nSLH-DSA"]
         FNDSA["fn-dsa 0.3.0\nFN-DSA"]
     end
 
@@ -105,9 +105,9 @@ flowchart TB
   `cargo update` could regress signature verification for downstream
   consumers on a fresh resolve. Bump intentionally and re-run the FIPS
   validation suite when updating.
-- **0.5.1 (LatticeArc 0.20.1)**: taken before the 7-day cooldown of
-  `.cargo/config.toml` ends, by a recorded single-crate exception, for two
-  security fixes in builds with `overflow-checks = true`: RUSTSEC-2026-0682 /
+- **0.5.1 (LatticeArc 0.20.1)**: published less than 7 days before the
+  release (LatticeArc 0.20.1 takes the newest version of every dependency,
+  each checked as described in the CHANGELOG), for two security fixes in builds with `overflow-checks = true`: RUSTSEC-2026-0682 /
   GHSA-qm6h-6xvj-x26r (a possible 32-bit overflow when verifying a chosen key
   and signature) and GHSA-76g4-mq38-7mcv (signing compiled to branches on
   secret coefficients). The published crate was compared file by file with
@@ -118,7 +118,7 @@ flowchart TB
   `_internal_sign` / `_internal_verify` hooks are no longer used. Keys and
   signatures are byte-for-byte unchanged against 0.4.6.
 
-#### 4. fips205 (v0.4.1)
+#### 4. fips205 (=v0.5.0, exact pin)
 - **Purpose**: SLH-DSA (Stateless Hash-based Digital Signature Algorithm) - FIPS 205
 - **Justification**:
   - Stateless hash-based signatures (SPHINCS+)
@@ -128,8 +128,15 @@ flowchart TB
 - **License**: MIT OR Apache-2.0
 - **Security Audit**: Audited implementation
 - **Usage**: `latticearc::primitives` (signatures), hybrid schemes
+- **0.5.0 (LatticeArc 0.20.1)**: `SerDes::try_from_bytes` takes the key array
+  by value; LatticeArc's call sites changed accordingly, nothing else. Keys
+  from fixed seeds and deterministic and hedged signatures (fixed RNG stream)
+  for SHAKE-128s, -192s and -256s are byte-for-byte unchanged against 0.4.1,
+  and signatures verify across the two versions in both directions. Signing
+  time no longer depends on the message digest. LatticeArc does not use the
+  HashSLH-DSA API, whose signature changed in this release.
 
-#### 5. fips203 (v0.4.3)
+#### 5. fips203 (=v0.5.0, exact pin, test-only)
 - **Purpose**: ML-KEM (Module-Lattice Key Encapsulation Mechanism) - FIPS 203
 - **Justification**:
   - Pure Rust ML-KEM implementation for fallback/verification
@@ -138,6 +145,12 @@ flowchart TB
 - **License**: MIT OR Apache-2.0
 - **Security Audit**: Independent review
 - **Usage**: `latticearc-tests` (test vectors)
+- **0.5.0 (LatticeArc 0.20.1)**: public API unchanged. Decapsulation now rounds
+  Decompress as FIPS 203 eq. 4.8 requires (0.4.x rounded up, which only a
+  crafted key pair could observe) and a decapsulation key with a secret
+  coefficient of q or more is refused. Keys, ciphertexts and shared secrets
+  from fixed seeds for all three parameter sets are byte-for-byte unchanged
+  against 0.4.3, including implicit rejection of altered ciphertexts.
 
 #### 6. fn-dsa (v0.3.0)
 - **Purpose**: FN-DSA (FFT-based Lattice Signatures) - draft FIPS 206
@@ -175,15 +188,18 @@ flowchart TB
 - **Security Audit**: RustCrypto audited
 - **Usage**: `latticearc::primitives` (AEAD)
 
-#### 9. aes (v0.9.2)
+#### 9. aes (=v0.9.4, exact pin)
 - **Purpose**: Low-level AES block cipher
 - **Justification**:
-  - Required by aes-gcm
+  - Block cipher behind AES-CMAC (NIST SP 800-38B)
   - Hardware acceleration support
   - Constant-time implementation
 - **License**: Apache-2.0 OR MIT
 - **Security Audit**: RustCrypto
-- **Usage**: Transitive via aes-gcm
+- **Usage**: `latticearc::primitives::mac::cmac` (direct); also via `aes-gcm` in `latticearc-tests`
+- **0.9.4 (LatticeArc 0.20.1)**: smaller round-key layout in the software
+  backend; no API change. The CMAC known-answer tests pass with the default
+  backend and with the software backend forced (`--cfg aes_backend="soft"`).
 
 #### 10. chacha20 (v0.10.1)
 - **Purpose**: ChaCha20 stream cipher
@@ -199,7 +215,7 @@ flowchart TB
 
 ## Cryptographic Primitives
 
-#### 11. sha2 (v0.11.1, v0.10.9 transitive)
+#### 11. sha2 (=v0.11.3, v0.10.9 transitive)
 - **Purpose**: SHA-256, SHA-384, SHA-512 hash functions
 - **Justification**:
   - FIPS 180-4 standard
@@ -408,7 +424,7 @@ flowchart TB
 
 ## Crates resolved at two major versions
 
-`Cargo.lock` holds 417 entries across 389 distinct crates. The gap is a set of
+`Cargo.lock` holds 445 entries across 418 distinct crates. The gap is a set of
 crates that resolve at more than one major simultaneously. Every case below was
 confirmed with `cargo tree -i <crate>@<version> --workspace --all-features`;
 none is accidental, and none is resolvable from our own manifests alone.
@@ -435,18 +451,27 @@ via aws-lc-rs) and upstream fips205/blake2 releases.
 
 | Version | Why it is present |
 |---------|-------------------|
-| `rand 0.10.2` | workspace direct dependency |
+| `rand 0.10.5` | workspace direct dependency |
 | `rand 0.9.5` | dev-only, via `proptest` |
 | `rand_core 0.10.1` | workspace direct dependency |
 | `rand_core 0.6.4` | deliberate aliased bridge (`rand_core_0_6`) for `fn-dsa`, `fips204`, and `fips205`, whose latest stable releases pre-date the `rand_core 0.9` API |
 | `rand_core 0.9.5` | dev-only, via `proptest` / `rand 0.9.5` |
 | `rand_chacha 0.10.0` | workspace direct dependency |
 | `rand_chacha 0.9.0` | dev-only, via `rand 0.9.5` |
-| `getrandom 0.4.3` | workspace direct dependency (and via `rand_core 0.10.1`) |
+| `getrandom 0.4.4` | workspace direct dependency (and via `rand_core 0.10.1`) |
 | `getrandom 0.3.4` | via `rand_core 0.9.5` and `pqcrypto-internals` (dev) |
 | `getrandom 0.2.17` | via `rand_core 0.6.4` |
 
 `rand 0.8` is no longer present in the graph.
+
+### parking_lot
+
+| Version | Why it is present |
+|---------|-------------------|
+| `parking_lot 0.13.0` (`lock_api 0.5.0`, `parking_lot_core 0.10.0`, `redox_syscall 0.9.5`) | direct dependency of `latticearc` and `latticearc-tests` |
+| `parking_lot 0.12.5` (`lock_api 0.4.14`, `parking_lot_core 0.9.12`, `redox_syscall 0.5.18`) | test graph only: `tokio` (`full` feature) has not moved to 0.13 |
+
+The published `latticearc` crate resolves only `parking_lot 0.13`.
 
 ---
 
@@ -472,7 +497,7 @@ The workspace contains 4 crates (consolidated from 11 in v0.1.0; `latticearc-ffi
 
 #### latticearc-ffi (v0.20.0) — Swift and Kotlin bindings (publish = false)
 - **Purpose**: UniFFI-generated C ABI over the mobile core; shipped as an XCFramework and Android `jniLibs` built by `scripts/ffi/`
-- **Added dependencies**: `uniffi` 0.32.2 (MPL-2.0, pinned) at runtime; `uniffi_bindgen` and its template engine only behind the optional `bindgen` feature (brings the allowed informational advisory RUSTSEC-2026-0374, `basic-toml`)
+- **Added dependencies**: `uniffi` 0.33.0 (MPL-2.0, pinned) at runtime; `uniffi_bindgen` and its template engine only behind the optional `bindgen` feature (brings the allowed informational advisory RUSTSEC-2026-0374, `basic-toml`)
 - **License**: Apache-2.0
 - **Usage**: iOS and Android applications through the generated bindings
 

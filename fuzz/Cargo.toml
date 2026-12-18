@@ -75,11 +75,11 @@ unnecessary_cast = "warn"
 default = []
 
 [dependencies]
-libfuzzer-sys = "0.4"
-subtle = "2.6"
+libfuzzer-sys = "0.4.13"
+subtle = "2.6.1"
 # Instrumented allocator wrapper for `fuzz_dos_alloc_bounded`. Wraps
 # `System`; does not change allocation behavior for other targets.
-stats_alloc = "0.1"
+stats_alloc = "0.1.10"
 
 [dependencies.latticearc]
 path = "../latticearc"

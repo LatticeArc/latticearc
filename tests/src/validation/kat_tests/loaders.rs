@@ -140,7 +140,7 @@ fn load_official_nist_vectors() -> Result<Vec<MlKemKatVector>> {
     // Create CAVP-compatible test vectors based on FIPS 203 specification
     let mut vectors = Vec::new();
 
-    // Generate test vectors using FIPS 203 API (note: fips203 0.4.3 doesn't have seeded keygen)
+    // Generate test vectors using the FIPS 203 API (random keygen)
     // These are dynamically generated test vectors for functional validation
     for i in 0..10 {
         let seed = format!("cavp_ml_kem_seed_{:03}", i).into_bytes();
@@ -149,7 +149,7 @@ fn load_official_nist_vectors() -> Result<Vec<MlKemKatVector>> {
         padded_seed[..copy_len].copy_from_slice(&seed[..copy_len]);
 
         // Generate keys using fips203 standard API
-        // Note: This uses random keygen since fips203 0.4.3 doesn't expose seeded keygen
+        // Random keygen: these vectors are for functional validation only
         use fips203::traits::KeyGen;
         let (pk, sk) = <ml_kem_1024::KG as KeyGen>::try_keygen()
             .map_err(|e| anyhow::anyhow!("Key generation failed: {}", e))?;

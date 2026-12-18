@@ -467,7 +467,7 @@ impl SlhDsaVerifyingKey {
             SlhDsaSecurityLevel::Shake128s => {
                 let pk_bytes: [u8; shake_128s::PK_LEN] =
                     self.as_bytes().try_into().map_err(|_e| SlhDsaError::VerificationFailed)?;
-                let pk = shake_128s::PublicKey::try_from_bytes(&pk_bytes)
+                let pk = shake_128s::PublicKey::try_from_bytes(pk_bytes)
                     .map_err(|_e| SlhDsaError::VerificationFailed)?;
                 let sig_bytes: [u8; shake_128s::SIG_LEN] = signature
                     .as_bytes()
@@ -478,7 +478,7 @@ impl SlhDsaVerifyingKey {
             SlhDsaSecurityLevel::Shake192s => {
                 let pk_bytes: [u8; shake_192s::PK_LEN] =
                     self.as_bytes().try_into().map_err(|_e| SlhDsaError::VerificationFailed)?;
-                let pk = shake_192s::PublicKey::try_from_bytes(&pk_bytes)
+                let pk = shake_192s::PublicKey::try_from_bytes(pk_bytes)
                     .map_err(|_e| SlhDsaError::VerificationFailed)?;
                 let sig_bytes: [u8; shake_192s::SIG_LEN] = signature
                     .as_bytes()
@@ -489,7 +489,7 @@ impl SlhDsaVerifyingKey {
             SlhDsaSecurityLevel::Shake256s => {
                 let pk_bytes: [u8; shake_256s::PK_LEN] =
                     self.as_bytes().try_into().map_err(|_e| SlhDsaError::VerificationFailed)?;
-                let pk = shake_256s::PublicKey::try_from_bytes(&pk_bytes)
+                let pk = shake_256s::PublicKey::try_from_bytes(pk_bytes)
                     .map_err(|_e| SlhDsaError::VerificationFailed)?;
                 let sig_bytes: [u8; shake_256s::SIG_LEN] = signature
                     .as_bytes()
@@ -684,7 +684,7 @@ impl SlhDsaSigningKey {
                 let mut sk_bytes: Zeroizing<[u8; shake_128s::SK_LEN]> =
                     Zeroizing::new([0u8; shake_128s::SK_LEN]);
                 sk_bytes.copy_from_slice(bytes);
-                let sk = shake_128s::PrivateKey::try_from_bytes(&sk_bytes)
+                let sk = shake_128s::PrivateKey::try_from_bytes(*sk_bytes)
                     .map_err(|_e| SlhDsaError::InvalidSecretKey)?;
                 let pk_bytes = sk.get_public_key().into_bytes();
                 let verifying_key = SlhDsaVerifyingKey {
@@ -710,7 +710,7 @@ impl SlhDsaSigningKey {
                 let mut sk_bytes: Zeroizing<[u8; shake_192s::SK_LEN]> =
                     Zeroizing::new([0u8; shake_192s::SK_LEN]);
                 sk_bytes.copy_from_slice(bytes);
-                let sk = shake_192s::PrivateKey::try_from_bytes(&sk_bytes)
+                let sk = shake_192s::PrivateKey::try_from_bytes(*sk_bytes)
                     .map_err(|_e| SlhDsaError::InvalidSecretKey)?;
                 let pk_bytes = sk.get_public_key().into_bytes();
                 let verifying_key = SlhDsaVerifyingKey {
@@ -736,7 +736,7 @@ impl SlhDsaSigningKey {
                 let mut sk_bytes: Zeroizing<[u8; shake_256s::SK_LEN]> =
                     Zeroizing::new([0u8; shake_256s::SK_LEN]);
                 sk_bytes.copy_from_slice(bytes);
-                let sk = shake_256s::PrivateKey::try_from_bytes(&sk_bytes)
+                let sk = shake_256s::PrivateKey::try_from_bytes(*sk_bytes)
                     .map_err(|_e| SlhDsaError::InvalidSecretKey)?;
                 let pk_bytes = sk.get_public_key().into_bytes();
                 let verifying_key = SlhDsaVerifyingKey {
@@ -864,7 +864,7 @@ impl SlhDsaSigningKey {
                 let mut sk_bytes: Zeroizing<[u8; shake_128s::SK_LEN]> =
                     Zeroizing::new([0u8; shake_128s::SK_LEN]);
                 sk_bytes.copy_from_slice(self.expose_secret());
-                let sk = shake_128s::PrivateKey::try_from_bytes(&sk_bytes)
+                let sk = shake_128s::PrivateKey::try_from_bytes(*sk_bytes)
                     .map_err(|_e| SlhDsaError::InvalidSecretKey)?;
                 let sig = sk.try_sign(message, ctx, true).map_err(|_e| SlhDsaError::RngError)?;
                 SlhDsaSignature::new(self.security_level, sig.as_ref().to_vec())?
@@ -876,7 +876,7 @@ impl SlhDsaSigningKey {
                 let mut sk_bytes: Zeroizing<[u8; shake_192s::SK_LEN]> =
                     Zeroizing::new([0u8; shake_192s::SK_LEN]);
                 sk_bytes.copy_from_slice(self.expose_secret());
-                let sk = shake_192s::PrivateKey::try_from_bytes(&sk_bytes)
+                let sk = shake_192s::PrivateKey::try_from_bytes(*sk_bytes)
                     .map_err(|_e| SlhDsaError::InvalidSecretKey)?;
                 let sig = sk.try_sign(message, ctx, true).map_err(|_e| SlhDsaError::RngError)?;
                 SlhDsaSignature::new(self.security_level, sig.as_ref().to_vec())?
@@ -888,7 +888,7 @@ impl SlhDsaSigningKey {
                 let mut sk_bytes: Zeroizing<[u8; shake_256s::SK_LEN]> =
                     Zeroizing::new([0u8; shake_256s::SK_LEN]);
                 sk_bytes.copy_from_slice(self.expose_secret());
-                let sk = shake_256s::PrivateKey::try_from_bytes(&sk_bytes)
+                let sk = shake_256s::PrivateKey::try_from_bytes(*sk_bytes)
                     .map_err(|_e| SlhDsaError::InvalidSecretKey)?;
                 let sig = sk.try_sign(message, ctx, true).map_err(|_e| SlhDsaError::RngError)?;
                 SlhDsaSignature::new(self.security_level, sig.as_ref().to_vec())?

@@ -112,6 +112,15 @@ mod harness {
         let _ = black_box(sk_a.ct_eq(&sk_b));
     }
 
+    /// Negative control: a deliberately secret-dependent branch. Valgrind
+    /// must report it; the workflow fails if it does not, which proves the
+    /// client requests above really mark memory.
+    pub fn planted_secret_branch() -> u8 {
+        let secret = [0x5Au8; 1];
+        mark_secret(&secret);
+        if black_box(secret[0]) == 0x5A { black_box(1) } else { black_box(2) }
+    }
+
     pub fn run() {
         check_subtle_ct_eq_equal();
         check_subtle_ct_eq_unequal();
@@ -121,6 +130,12 @@ mod harness {
 }
 
 fn main() {
+    #[cfg(target_os = "linux")]
+    if std::env::args().any(|arg| arg == "--negative-control") {
+        let _ = std::hint::black_box(harness::planted_secret_branch());
+        println!("ctgrind negative control ran (Valgrind must report it)");
+        return;
+    }
     #[cfg(target_os = "linux")]
     {
         harness::run();

@@ -23,9 +23,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - GHSA-76g4-mq38-7mcv (low): with overflow checks on, signing compiled to
     branches on secret coefficients. No attack is known. Every ML-DSA and
     hybrid signing call is affected.
-- fips204 0.5.1 is taken before the repository's 7-day dependency cooldown
-  ends because of its security fixes, and the published crate was compared
-  file by file with the upstream source at tag v0.5.1.
+- This release takes the newest version of every dependency, some published
+  less than 7 days before the release, and each of those was checked: not
+  yanked, published by an owner of the crate (or by the same trusted-publishing
+  repository as its previous release), and any change to its build script
+  read. The published fips204 0.5.1 crate was also compared file by file with
+  the upstream source at tag v0.5.1.
 
 ### Changed
 
@@ -50,6 +53,68 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   looping forever.
 - In builds without overflow checks, ML-DSA signing is about 3–4% slower
   (upstream measurement); with overflow checks on it is faster.
+
+### Dependencies
+
+- `fips205` `=0.4.1` → `=0.5.0` (SLH-DSA). `try_from_bytes` now takes the key
+  array by value; only LatticeArc's call sites changed. Keys from fixed seeds,
+  deterministic signatures and hedged signatures from a fixed RNG stream are
+  byte-for-byte unchanged for SHAKE-128s, -192s and -256s, and signatures
+  verify across 0.4.1 and 0.5.0 in both directions. Signing time no longer
+  depends on the message digest.
+- `fips203` `=0.4.3` → `=0.5.0` (test-only ML-KEM cross-check). Keys,
+  ciphertexts and shared secrets from fixed seeds are byte-for-byte unchanged
+  for all three parameter sets; 0.5.0 also fixes Decompress rounding, which
+  only a crafted key pair could observe, and refuses out-of-range secret
+  coefficients.
+- `uniffi` `=0.32.2` → `=0.33.0` (`latticearc-ffi`). The Swift and Kotlin API
+  is unchanged: the same types, functions and methods are generated. The
+  bindings contract version goes from 30 to 33, so Swift and Kotlin sources
+  generated for 0.20.0 refuse to load a 0.20.1 library ("contract version
+  mismatch"). Regenerate the bindings with `scripts/ffi/` together with the
+  library, as the scripts already do. Generated Swift converter functions are
+  now `@Sendable`; Kotlin calls reuse a per-thread call-status buffer. The
+  Swift sample passes all 85 checks with both versions.
+- `sha2` `=0.11.1` → `=0.11.3` (backend fixes for big-endian AArch64 and
+  32-bit RISC-V; 0.11.2 was yanked) and `aes` `=0.9.3` → `=0.9.4` (smaller
+  software-backend round keys). The SHA-2 and AES-CMAC known-answer tests
+  pass; CMAC also with the software AES backend forced.
+- `parking_lot` 0.12.5 → 0.13.0 (`Mutex` and `RwLock` call sites unchanged).
+  `tokio` still uses 0.12.5 in the test graph.
+- `crabgrind` `=0.3.1` → `=0.6.0` (Linux-only, ctgrind harness), which no
+  longer needs bindgen. The ctgrind workflow gains a negative control: a
+  planted secret-dependent branch that Valgrind must report, or the job
+  fails. Its Valgrind step now runs with `pipefail`; before, piping into
+  `tee` meant a Valgrind error could not fail the job.
+- Minimum versions in the manifests raised to the newest releases (all
+  semver-compatible with what was already locked): `aws-lc-rs` 1.20.0,
+  `tokio` 1.54.2, `uuid` 1.29.3, `serde` 1.0.230, `serde_json` 1.0.157,
+  `thiserror` 2.0.21, `zeroize` 1.9.2, `rand` 0.10.5, `rand_core` 0.10.1,
+  `rand_chacha` 0.10.0, `getrandom` 0.4.4, `anyhow` 1.0.105, `base64` 0.23.1,
+  `ciborium` 0.2.2, `clap` 4.6.10, `hex-literal` 1.1.0, `proptest` 1.12.0,
+  `reqwest` 0.13.5, `rpassword` 7.5.5, `region` 4.0.2, `tracing` 0.1.45,
+  `tracing-subscriber` 0.3.24, `tracing-appender` 0.2.6, and in the test and
+  fuzz crates `libm` 0.2.16, `num_cpus` 1.17.0, `tokio-test` 0.4.6,
+  `libfuzzer-sys` 0.4.13, `subtle` 2.6.1 and the remaining test-only
+  dependencies at their current releases. The `rand_core` 0.6 bridge is
+  0.6.4, the last 0.6 release.
+- `Cargo.lock` and `fuzz/Cargo.lock`: `aws-lc-fips-sys` 0.14.5 → 0.14.6,
+  `cc` 1.14.0 → 1.15.0, `block-buffer` 0.12.2 → 0.12.3, `keccak` 0.2.3 →
+  0.2.4, `hyper-rustls` 0.27.10 → 0.27.11, `jni` / `jni-macros` 0.22.4 →
+  0.22.5, `jobserver` 0.1.35 → 0.1.36, `rustc-hash` 2.1.4 → 2.1.5,
+  `toml_edit` 0.25.21 → 0.25.22, `tracing` 0.1.44 → 0.1.45,
+  `tracing-subscriber` 0.3.23 → 0.3.24 and `tracing-appender` 0.2.5 → 0.2.6.
+  New: `android_system_properties` 0.1.7, `object` 0.39.1, `windows-link`
+  0.100.0, the `parking_lot` 0.13 crates (`lock_api` 0.5.0,
+  `parking_lot_core` 0.10.0, `redox_syscall` 0.9.5) and, behind
+  `latticearc-ffi`'s `bindgen` feature or as a proc-macro, `async-trait`
+  0.1.92, `codespan-reporting` 0.13.1, `target-lexicon` 0.13.6, `termcolor`
+  1.4.1, `uniffi_parse_rs` 0.33.0 and `winapi-util` 0.1.11. Removed:
+  `bindgen` 0.72.1, `prettyplease` 0.2.37, `shlex` 1.3.0 and `combine`
+  4.6.10. `aws-lc-rs` 1.20.0, `aws-lc-sys` 0.48.0, `tokio` 1.54.2, `socket2`
+  0.6.7, `indexmap` 2.15.0 and `autocfg` 1.5.2 were already locked in 0.20.0.
+  `generic-array` stays at 0.14.7 because `crypto-common` 0.1.7 requires
+  exactly that version.
 
 ### Documentation
 

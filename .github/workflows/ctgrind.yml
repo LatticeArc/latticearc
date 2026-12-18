@@ -77,6 +77,9 @@ jobs:
         run: cargo build --release --example ctgrind_ct -p latticearc-tests
 
       - name: Run ctgrind harness under valgrind memcheck
+        # `shell: bash` adds `-o pipefail`; without it the step takes the exit
+        # status of `tee`, and a Valgrind error would not fail the job.
+        shell: bash
         run: |
           # --error-exitcode=1  : any memcheck error (incl. branch-on-uninit) fails CI
           # --track-origins=yes : show where uninit bytes came from (helps debug)
@@ -89,6 +92,21 @@ jobs:
             --leak-check=no \
             ./target/release/examples/ctgrind_ct \
             2>&1 | tee ctgrind-output.txt
+
+      - name: Negative control (a planted secret-dependent branch must be reported)
+        shell: bash
+        run: |
+          set +e
+          valgrind --tool=memcheck --error-exitcode=1 --errors-for-leak-kinds=none \
+            --leak-check=no ./target/release/examples/ctgrind_ct --negative-control \
+            > ctgrind-negative.txt 2>&1
+          status=$?
+          set -e
+          cat ctgrind-negative.txt
+          if [ "$status" -ne 1 ] || ! grep -q "depends on uninitialised value" ctgrind-negative.txt; then
+            echo "::error::Valgrind did not report the planted branch (exit $status)"
+            exit 1
+          fi
 
       - name: Summarize
         if: always()

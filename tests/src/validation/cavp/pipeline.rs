@@ -457,7 +457,7 @@ impl CavpTestExecutor {
                         e
                     )
                 })?;
-                let sk = slh_dsa_shake_128s::PrivateKey::try_from_bytes(&sk_arr)
+                let sk = slh_dsa_shake_128s::PrivateKey::try_from_bytes(sk_arr)
                     .map_err(|e| anyhow::anyhow!("Invalid private key: {}", e))?;
                 let signature = sk
                     .try_sign(message, b"", true)
@@ -487,7 +487,7 @@ impl CavpTestExecutor {
                         e
                     )
                 })?;
-                let pk = slh_dsa_shake_128s::PublicKey::try_from_bytes(&pk_arr)
+                let pk = slh_dsa_shake_128s::PublicKey::try_from_bytes(pk_arr)
                     .map_err(|e| anyhow::anyhow!("Invalid public key: {}", e))?;
                 let sig_arr: [u8; 7856] = sig_bytes.as_slice().try_into().map_err(|e| {
                     anyhow::anyhow!(
@@ -535,7 +535,7 @@ impl CavpTestExecutor {
                         e
                     )
                 })?;
-                let sk = slh_dsa_shake_192s::PrivateKey::try_from_bytes(&sk_arr)
+                let sk = slh_dsa_shake_192s::PrivateKey::try_from_bytes(sk_arr)
                     .map_err(|e| anyhow::anyhow!("Invalid private key: {}", e))?;
                 let signature = sk
                     .try_sign(message, b"", true)
@@ -565,7 +565,7 @@ impl CavpTestExecutor {
                         e
                     )
                 })?;
-                let pk = slh_dsa_shake_192s::PublicKey::try_from_bytes(&pk_arr)
+                let pk = slh_dsa_shake_192s::PublicKey::try_from_bytes(pk_arr)
                     .map_err(|e| anyhow::anyhow!("Invalid public key: {}", e))?;
                 let sig_arr: [u8; 16224] = sig_bytes.as_slice().try_into().map_err(|e| {
                     anyhow::anyhow!(
@@ -613,7 +613,7 @@ impl CavpTestExecutor {
                         e
                     )
                 })?;
-                let sk = slh_dsa_shake_256s::PrivateKey::try_from_bytes(&sk_arr)
+                let sk = slh_dsa_shake_256s::PrivateKey::try_from_bytes(sk_arr)
                     .map_err(|e| anyhow::anyhow!("Invalid private key: {}", e))?;
                 let signature = sk
                     .try_sign(message, b"", true)
@@ -643,7 +643,7 @@ impl CavpTestExecutor {
                         e
                     )
                 })?;
-                let pk = slh_dsa_shake_256s::PublicKey::try_from_bytes(&pk_arr)
+                let pk = slh_dsa_shake_256s::PublicKey::try_from_bytes(pk_arr)
                     .map_err(|e| anyhow::anyhow!("Invalid public key: {}", e))?;
                 let sig_arr: [u8; 29792] = sig_bytes.as_slice().try_into().map_err(|e| {
                     anyhow::anyhow!(

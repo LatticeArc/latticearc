@@ -78,12 +78,12 @@ macro_rules! slh_dsa_serialization_test {
 
             // Serialize and deserialize public key
             let pk_bytes = pk.into_bytes();
-            let pk_restored = $module::PublicKey::try_from_bytes(&pk_bytes)
+            let pk_restored = $module::PublicKey::try_from_bytes(pk_bytes)
                 .expect("Public key deserialization should succeed");
 
             // Serialize and deserialize private key
             let sk_bytes = sk.into_bytes();
-            let sk_restored = $module::PrivateKey::try_from_bytes(&sk_bytes)
+            let sk_restored = $module::PrivateKey::try_from_bytes(sk_bytes)
                 .expect("Private key deserialization should succeed");
 
             // Verify restored keys work
@@ -597,7 +597,7 @@ fn test_invalid_public_key_deserialization_fails() {
     pk_array.copy_from_slice(&invalid_bytes);
 
     // fips205 should handle this - it may succeed but verification will fail
-    let pk_result = slh_dsa_shake_128s::PublicKey::try_from_bytes(&pk_array);
+    let pk_result = slh_dsa_shake_128s::PublicKey::try_from_bytes(pk_array);
 
     // If deserialization succeeds, verify that it doesn't verify random signatures
     if let Ok(pk) = pk_result {

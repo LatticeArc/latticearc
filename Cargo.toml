@@ -252,46 +252,46 @@ overflow-checks = true  # Enable even in debug for crypto safety
 
   [workspace.dependencies]
 # Core async runtime - latest stable version for security and performance
-tokio = { version = "1.52.3", features = ["full"] }
+tokio = { version = "1.54.2", features = ["full"] }
 # Serialization - latest stable with derive features
-serde = { version = "1.0.228", features = ["derive"] }
-serde_json = { version = "1.0.150" }
+serde = { version = "1.0.230", features = ["derive"] }
+serde_json = { version = "1.0.157" }
 # Random number generation. rand 0.10 renames `OsRng` → `SysRng` (behind the
 # `sys_rng` feature) and `Rng` → `RngExt`; `rand::rng()` (test-only in this
 # workspace) is gated by `thread_rng`. Bumped 0.9 → 0.10 as one unit with the
 # EC 0.14 group and dalek 3.0 below — both require `rand_core 0.10`, which is
 # traits-only (no OS-backed RNG), so OS entropy for keygen paths comes from
 # `rand::rngs::SysRng`.
-rand = { version = "0.10.2", features = ["thread_rng", "sys_rng"] }
-rand_core = { version = "0.10" }
-rand_chacha = { version = "0.10" }
+rand = { version = "0.10.5", features = ["thread_rng", "sys_rng"] }
+rand_core = { version = "0.10.1" }
+rand_chacha = { version = "0.10.0" }
 # Bridge to crypto crates (`fn-dsa 0.4`, `fips204`, `fips205`) whose latest
 # stable releases still depend on `rand_core 0.6`. Aliased as `rand_core_0_6`
 # so it can coexist with `rand_core` 0.10 in the same module without naming
 # conflicts. Drop this once fn-dsa/fips204/fips205 move off `rand_core 0.6`.
-rand_core_0_6 = { package = "rand_core", version = "0.6", features = ["getrandom"] }
+rand_core_0_6 = { package = "rand_core", version = "0.6.4", features = ["getrandom"] }
 # Error handling - latest stable for structured errors
-thiserror = { version = "2.0.18" }
-anyhow = { version = "1.0.102" }
+thiserror = { version = "2.0.21" }
+anyhow = { version = "1.0.105" }
 # Calendar fields and RFC 3339 parsing behind `latticearc::types::timestamp`.
 # The public API exposes `latticearc::Timestamp`, never a `time` type.
 time = { version = "0.3.55", default-features = false, features = ["std", "large-dates"] }
 # UUID generation - latest stable
-uuid = { version = "1.23.1", features = ["v4", "serde"] }
+uuid = { version = "1.29.3", features = ["v4", "serde"] }
 # Base64 encoding - latest stable for crypto operations
-base64 = { version = "0.23.0" }
+base64 = { version = "0.23.1" }
 # Hex encoding - latest stable
 hex = { version = "0.4.3" }
 # HTTP client - latest stable with rustls default (aligns with our TLS stack)
 # Note: rustls is now default in 0.13, "rustls-tls" renamed to "rustls"
-reqwest = { version = "0.13", features = ["json"] }
+reqwest = { version = "0.13.5", features = ["json"] }
 # Zeroize for secure memory wiping - latest stable
-zeroize = { version = "1.8.2", features = ["derive"] }
+zeroize = { version = "1.9.2", features = ["derive"] }
 # Tracing for observability - latest stable
-tracing = { version = "0.1.44", features = ["log"] }
+tracing = { version = "0.1.45", features = ["log"] }
 # Getrandom for entropy - latest stable (0.4 matches the error type produced
 # by `rand 0.10` / `rand_core 0.10` OS-RNG failures; see error conversions)
-getrandom = { version = "0.4" }
+getrandom = { version = "0.4.4" }
 # Subtle constant-time operations - latest stable for crypto
 subtle = { version = "2.6.1" }
 # Cryptographic algorithms - latest stable versions
@@ -306,12 +306,12 @@ chacha20poly1305 = { version = "0.11.0", features = ["alloc"] }
 # `cargo update` could splinter the digest 0.11 trait bounds across the
 # workspace. Bump intentionally and re-run the trait-resolution sanity
 # tests when updating.
-sha2 = { version = "=0.11.1" }
+sha2 = { version = "=0.11.3" }
 hmac = { version = "=0.13.0" }
 # Argon2id (RFC 9106) password KDF; raw-hash API only, no PHC string format.
 argon2 = { version = "=0.6.0", default-features = false, features = ["zeroize"] }
 # Low-level primitives
-aes = { version = "=0.9.3" }
+aes = { version = "=0.9.4" }
 # Held at 0.11: `sha3 0.12` removed the XOF surface entirely — `Shake128`,
 # `Shake256` and their `*Reader` types are gone, leaving only the
 # fixed-output `Keccak*` / `Sha3_*` hashes. `tests/tests/cctv_ml_kem_accumulated.rs`
@@ -319,7 +319,7 @@ aes = { version = "=0.9.3" }
 # ML-KEM accumulated vectors are defined against, and 0.12 ships no in-crate
 # replacement. Revisit if upstream restores a XOF path.
 sha3 = { version = "=0.12.0" }
-hex-literal = { version = "1.1" }
+hex-literal = { version = "1.1.0" }
 # Elliptic curve cryptography — the EC 0.14 group and dalek 3.0, bumped as
 # one unit with the `rand` 0.9 -> 0.10 migration above (`elliptic-curve 0.14`
 # requires `rand_core ^0.10`, which is traits-only; OS entropy for EC keygen
@@ -345,7 +345,7 @@ ed25519-dalek = { version = "3.0.0", features = ["rand_core", "zeroize", "digest
 # dalek 3.0 is on the `digest 0.11` / `sha2 0.11` generation, but the 0.10
 # generation stays in the graph regardless: `fips204 0.5.1` still requires
 # `sha3 ^0.10.9` and `rand_core ^0.6.4` (it no longer depends on `sha2`), and
-# `fips205` still requires `sha2 ^0.10.8`, `sha3 ^0.10` and `rand_core ^0.6.4`.
+# `fips205 0.5.0` still requires `sha2 ^0.10.8`, `sha3 ^0.10.9` and `rand_core ^0.6.4`.
 # The split remains contained — `subtle` / `ConstantTimeEq` glue between the
 # two majors is type-compatible.
 x25519-dalek = { version = "=3.0.0", features = ["static_secrets"] }
@@ -355,7 +355,7 @@ x25519-dalek = { version = "=3.0.0", features = ["static_secrets"] }
 # The previous 3.x module line holds issued certificates #5314 (static) /
 # #5298 (dynamic) and ships with aws-lc-rs <1.18. See docs/FIPS_SECURITY_POLICY.md.
 # Note: FIPS mode requires cmake and go build tools
-aws-lc-rs = { version = "1.19.0" }
+aws-lc-rs = { version = "1.20.0" }
 
 # Post-quantum signatures - aws-lc-rs ML-DSA is stable as of 1.18.0,
 # including FIPS builds. Keep fips204 for FIPS 204 context-string support:
@@ -369,16 +369,16 @@ aws-lc-rs = { version = "1.19.0" }
 # resolve. Bump intentionally and re-run the FIPS validation suite when
 # updating.
 #
-# fips204 0.5.1 is taken before the 7-day cooldown in .cargo/config.toml ends,
-# by a recorded single-crate exception, for its two security fixes
-# (RUSTSEC-2026-0682 / GHSA-qm6h-6xvj-x26r, GHSA-76g4-mq38-7mcv). The
-# published crate was compared file by file with the upstream tag v0.5.1.
+# fips204 0.5.1 carries two security fixes (RUSTSEC-2026-0682 /
+# GHSA-qm6h-6xvj-x26r, GHSA-76g4-mq38-7mcv). It was published less than
+# 7 days before LatticeArc 0.20.1, and the published crate was compared file
+# by file with the upstream tag v0.5.1.
 fips204 = { version = "=0.5.1" } # ML-DSA (FIPS 204) — keep until aws-lc-rs exposes it
-fips205 = { version = "=0.4.1" } # SLH-DSA (FIPS 205) — not yet in aws-lc-rs
+fips205 = { version = "=0.5.0" } # SLH-DSA (FIPS 205) — not yet in aws-lc-rs
 fn-dsa = { version = "=0.4.0" }  # FN-DSA (FIPS 206) — unique implementation
 
 # Development and testing
-proptest = { version = "1.11" }
+proptest = { version = "1.12.0" }
 criterion = { version = "0.8.2", features = ["html_reports"] }
 # `tempfile` is security-adjacent: it sets the perms (0o600 on Unix) on
 # the file holding key material during atomic-write operations
@@ -388,22 +388,22 @@ criterion = { version = "0.8.2", features = ["html_reports"] }
 # intentionally and re-check the Windows DACL story when updating.
 tempfile = { version = "=3.27.0" }
 # Tracing and observability
-tracing-subscriber = { version = "0.3.23" }
-tracing-appender = { version = "0.2" }
+tracing-subscriber = { version = "0.3.24" }
+tracing-appender = { version = "0.2.6" }
 
 # CLI
-clap = { version = "4.6", features = ["derive", "env", "wrap_help"] }
+clap = { version = "4.6.10", features = ["derive", "env", "wrap_help"] }
 # Secure password prompt — reads without echo. Used by `latticearc-cli` for
 # passphrase-based key protection. Transitively depends on `libc` (Unix) /
 # `windows-sys` (Windows); `libc` is already allowed via aws-lc-sys.
-rpassword = { version = "7.5" }
+rpassword = { version = "7.5.5" }
 
 # Common utilities
-parking_lot = { version = "0.12.5" }
+parking_lot = { version = "0.13.0" }
 # exact-pin blake2 (used in proof-evidence and
 # CAVP cross-validation paths).
 blake2 = { version = "=0.11.0" }
-ciborium = { version = "0.2" }
+ciborium = { version = "0.2.2" }
 # hkdf hoisted out of latticearc/Cargo.toml to
 # the workspace so the trait-resolution version is canonical across crates.
 hkdf = { version = "=0.13.0" }

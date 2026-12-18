@@ -45,7 +45,7 @@ rand_core_0_6 = { workspace = true }
 ed25519-dalek = { workspace = true }
 sha2 = { workspace = true }
 sha3 = { workspace = true }
-shake = "0.1"
+shake = "0.1.0"
 hmac = { workspace = true }
 subtle = { workspace = true }
 aws-lc-rs = { workspace = true }
@@ -80,44 +80,44 @@ tracing = { workspace = true }
 # range without re-checking the workspace `aes` major-version split.
 aes-gcm = "=0.11.1"
 hkdf = { workspace = true }
-libm = "0.2.8"
-fips203 = "=0.4.3"
+libm = "0.2.16"
+fips203 = "=0.5.0"
 fips204 = { workspace = true }
 fips205 = { workspace = true }
 fn-dsa = { workspace = true }
-fn-dsa-sign = "0.4"
-fn-dsa-vrfy = "0.4"
+fn-dsa-sign = "0.4.0"
+fn-dsa-vrfy = "0.4.0"
 reqwest = { workspace = true, features = ["blocking"] }
-num_cpus = "1.16.0"
+num_cpus = "1.17.0"
 tempfile = { workspace = true }
 
 [dev-dependencies]
-tokio-test = "0.4.4"
-wycheproof = "0.7"
+tokio-test = "0.4.6"
+wycheproof = "0.7.0"
 criterion = { workspace = true }
 # Compile-time assertions used by `tests/tests/version_compatibility.rs`.
 # Type-export and trait-impl checks belong in `static_assertions!`, not
 # `#[test]` — runtime tests with no assertions silently pass when the
 # underlying constraint regresses.
-static_assertions = "1.1"
+static_assertions = "1.1.0"
 # Allocation-budget test harness. Exposes `Region::new` for per-call byte deltas.
 # Used by tests/tests/allocation_budgets.rs to enforce per-API alloc ceilings.
-stats_alloc = "0.1"
+stats_alloc = "0.1.10"
 # Independent ML-DSA / SLH-DSA implementations for cross-validation against our
 # fips204 / fips205. PQClean C reference bindings. Used by
 # tests/tests/cross_impl_ml_dsa.rs and cross_impl_slh_dsa.rs. Dev-only — no
 # effect on published crate deps.
 # `avx2` stays off: RUSTSEC-2026-0586, its verifier skips the z-norm check and
 # mishandles a hint boundary. The portable C and NEON code are not affected.
-pqcrypto-mldsa = { version = "0.1", default-features = false, features = ["neon", "std"] }
-pqcrypto-sphincsplus = "0.7"
-pqcrypto-traits = "0.3"
+pqcrypto-mldsa = { version = "0.1.2", default-features = false, features = ["neon", "std"] }
+pqcrypto-sphincsplus = "0.7.2"
+pqcrypto-traits = "0.3.5"
 # DudeCT statistical constant-time harness. Powers the
 # `examples/dudect_ct.rs` binary. Pulls its own rand 0.10 transitively
 # (workspace is on rand 0.9 since the v0.8.0 dep upgrade); dev-only, no
 # effect on published deps. The version skew is intentional and isolated
 # to the dudect example binary.
-dudect-bencher = "0.7"
+dudect-bencher = "0.7.0"
 
 # Linux-only dev-deps. `crabgrind` ships a build.rs that compiles a
 # small C stub referencing `<valgrind/valgrind.h>`, which does not exist
@@ -128,9 +128,11 @@ dudect-bencher = "0.7"
 # Because of that gate, a non-Linux `cargo check` cannot compile this dep;
 # validate dependency updates with Linux CI, including the ctgrind harness.
 [target.'cfg(target_os = "linux")'.dev-dependencies]
-# 0.4.0 pulls bindgen 0.73.2, whose syn 3 AST is incompatible with the
-# syn 2 AST expected by prettyplease 0.2.37 in the current dependency graph.
-crabgrind = "=0.3.1"
+# 0.6.0 no longer uses bindgen: its build script reads the Valgrind request
+# codes from the system headers (the Ubuntu `valgrind` package ships them).
+# Unlike 0.3, a build without those headers panics at the first client request
+# instead of doing nothing, so the ctgrind job fails instead of passing vacuously.
+crabgrind = "=0.6.0"
 
 [lib]
 path = "src/lib.rs"
