@@ -1,67 +1,57 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="generator" content="rustdoc"><meta name="description" content="Hybrid Key Encapsulation Mechanism (KEM) Module"><title>latticearc::hybrid::kem_hybrid - Rust</title><script>if(window.location.protocol!=="file:")document.head.insertAdjacentHTML("beforeend","SourceSerif4-Regular-6b053e98.ttf.woff2,FiraSans-Italic-81dc35de.woff2,FiraSans-Regular-0fe48ade.woff2,FiraSans-MediumItalic-ccf7e434.woff2,FiraSans-Medium-e1aa3f0a.woff2,SourceCodePro-Regular-8badfe75.ttf.woff2,SourceCodePro-Semibold-aa29a496.ttf.woff2".split(",").map(f=>`<link rel="preload" as="font" type="font/woff2"href="../../../static.files/${f}">`).join(""))</script><link rel="stylesheet" href="../../../static.files/normalize-9960930a.css"><link rel="stylesheet" href="../../../static.files/rustdoc-203241e4.css"><meta name="rustdoc-vars" data-root-path="../../../" data-static-root-path="../../../static.files/" data-current-crate="latticearc" data-themes="" data-resource-suffix="" data-rustdoc-version="1.100.1 (20ddd0171 2026-11-25)" data-channel="1.100.1" data-search-js="search-b167f383.js" data-stringdex-js="stringdex-b5109af9.js" data-settings-js="settings-170eb4bf.js" ><script src="../../../static.files/storage-41dd4d93.js"></script><script defer src="../sidebar-items.js"></script><script defer src="../../../static.files/main-1814ead3.js"></script><noscript><link rel="stylesheet" href="../../../static.files/noscript-9f56287d.css"></noscript><link rel="alternate icon" type="image/png" href="../../../static.files/favicon-32x32-eab170b8.png"><link rel="icon" type="image/svg+xml" href="../../../static.files/favicon-044be391.svg"></head><body class="rustdoc mod"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><rustdoc-topbar><h2><a href="#">Module kem_hybrid</a></h2></rustdoc-topbar><nav class="sidebar"><div class="sidebar-crate"><h2><a href="../../../latticearc/index.html">latticearc</a><span class="version">0.20.0</span></h2></div><div class="sidebar-elems"><section id="rustdoc-toc"><h2 class="location"><a href="#">Module kem_<wbr>hybrid</a></h2><h3><a href="#">Sections</a></h3><ul class="block top-toc"><li><a href="#architecture" title="Architecture">Architecture</a></li><li><a href="#key-sizes-summary" title="Key Sizes Summary">Key Sizes Summary</a></li><li><a href="#security-properties" title="Security Properties">Security Properties</a></li><li><a href="#example" title="Example">Example</a></li></ul><h3><a href="#structs">Module Items</a></h3><ul class="block"><li><a href="#structs" title="Structs">Structs</a></li><li><a href="#enums" title="Enums">Enums</a></li><li><a href="#constants" title="Constants">Constants</a></li><li><a href="#functions" title="Functions">Functions</a></li></ul></section><div id="rustdoc-modnav"><h2><a href="../index.html">In latticearc::<wbr>hybrid</a></h2></div></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><div class="width-limiter"><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><div class="rustdoc-breadcrumbs"><a href="../../index.html">latticearc</a>::<wbr><a href="../index.html">hybrid</a></div><h1>Module <span>kem_<wbr>hybrid</span>&nbsp;<button id="copy-path" title="Copy item path to clipboard">Copy item path</button></h1><rustdoc-toolbar></rustdoc-toolbar><span class="sub-heading"><a class="src" href="../../../src/latticearc/hybrid/kem_hybrid.rs.html#1-2153">Source</a> </span></div><details class="toggle top-doc" open><summary class="hideme"><span>Expand description</span></summary><div class="docblock"><p>Hybrid Key Encapsulation Mechanism (KEM) Module</p>
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="generator" content="rustdoc"><meta name="description" content="Hybrid Key Encapsulation Mechanism (KEM) Module"><title>latticearc::hybrid::kem_hybrid - Rust</title><script>if(window.location.protocol!=="file:")document.head.insertAdjacentHTML("beforeend","SourceSerif4-Regular-6b053e98.ttf.woff2,FiraSans-Italic-81dc35de.woff2,FiraSans-Regular-0fe48ade.woff2,FiraSans-MediumItalic-ccf7e434.woff2,FiraSans-Medium-e1aa3f0a.woff2,SourceCodePro-Regular-8badfe75.ttf.woff2,SourceCodePro-Semibold-aa29a496.ttf.woff2".split(",").map(f=>`<link rel="preload" as="font" type="font/woff2"href="../../../static.files/${f}">`).join(""))</script><link rel="stylesheet" href="../../../static.files/normalize-9960930a.css"><link rel="stylesheet" href="../../../static.files/rustdoc-203241e4.css"><meta name="rustdoc-vars" data-root-path="../../../" data-static-root-path="../../../static.files/" data-current-crate="latticearc" data-themes="" data-resource-suffix="" data-rustdoc-version="1.100.1 (20ddd0171 2026-11-25)" data-channel="1.100.1" data-search-js="search-b167f383.js" data-stringdex-js="stringdex-b5109af9.js" data-settings-js="settings-170eb4bf.js" ><script src="../../../static.files/storage-41dd4d93.js"></script><script defer src="../sidebar-items.js"></script><script defer src="../../../static.files/main-1814ead3.js"></script><noscript><link rel="stylesheet" href="../../../static.files/noscript-9f56287d.css"></noscript><link rel="alternate icon" type="image/png" href="../../../static.files/favicon-32x32-eab170b8.png"><link rel="icon" type="image/svg+xml" href="../../../static.files/favicon-044be391.svg"></head><body class="rustdoc mod"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><rustdoc-topbar><h2><a href="#">Module kem_hybrid</a></h2></rustdoc-topbar><nav class="sidebar"><div class="sidebar-crate"><h2><a href="../../../latticearc/index.html">latticearc</a><span class="version">0.20.0</span></h2></div><div class="sidebar-elems"><section id="rustdoc-toc"><h2 class="location"><a href="#">Module kem_<wbr>hybrid</a></h2><h3><a href="#">Sections</a></h3><ul class="block top-toc"><li><a href="#architecture" title="Architecture">Architecture</a></li><li><a href="#key-sizes-summary" title="Key Sizes Summary">Key Sizes Summary</a></li><li><a href="#security-properties" title="Security Properties">Security Properties</a></li><li><a href="#example" title="Example">Example</a></li></ul><h3><a href="#structs">Module Items</a></h3><ul class="block"><li><a href="#structs" title="Structs">Structs</a></li><li><a href="#enums" title="Enums">Enums</a></li><li><a href="#constants" title="Constants">Constants</a></li><li><a href="#functions" title="Functions">Functions</a></li></ul></section><div id="rustdoc-modnav"><h2><a href="../index.html">In latticearc::<wbr>hybrid</a></h2></div></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><div class="width-limiter"><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><div class="rustdoc-breadcrumbs"><a href="../../index.html">latticearc</a>::<wbr><a href="../index.html">hybrid</a></div><h1>Module <span>kem_<wbr>hybrid</span>&nbsp;<button id="copy-path" title="Copy item path to clipboard">Copy item path</button></h1><rustdoc-toolbar></rustdoc-toolbar><span class="sub-heading"><a class="src" href="../../../src/latticearc/hybrid/kem_hybrid.rs.html#1-2143">Source</a> </span></div><details class="toggle top-doc" open><summary class="hideme"><span>Expand description</span></summary><div class="docblock"><p>Hybrid Key Encapsulation Mechanism (KEM) Module</p>
 <p>This module provides hybrid key encapsulation combining post-quantum (ML-KEM)
 and classical (X25519 ECDH) algorithms for quantum-resistant key exchange
 with classical security guarantees.</p>
-<h2 id="architecture"><a class="doc-anchor" href="#architecture">§</a>Architecture</h2><div class="example-wrap"><pre class="language-text"><code>┌─────────────────────────────────────────────────────────────────────────┐
-│                    HYBRID KEM: Encapsulation Flow                       │
-├─────────────────────────────────────────────────────────────────────────┤
-│                                                                         │
-│  ┌───────────────┐      ┌──────────────────────────────────────────┐   │
-│  │  Recipient&#39;s  │      │             Sender (Encapsulator)        │   │
-│  │  Public Key   │      │                                          │   │
-│  │               │      │  ┌─────────────────────────────────────┐ │   │
-│  │ ┌───────────┐ │      │  │         ML-KEM-768 Encaps          │ │   │
-│  │ │ ML-KEM PK │─┼──────┼─►│ RNG ──► Ciphertext (1088 B)        │ │   │
-│  │ │ (1184 B)  │ │      │  │         Shared Secret₁ (32 B)      │ │   │
-│  │ └───────────┘ │      │  └────────────────────┬────────────────┘ │   │
-│  │               │      │                       │                  │   │
-│  │ ┌───────────┐ │      │  ┌─────────────────────────────────────┐ │   │
-│  │ │ X25519 PK │─┼──────┼─►│         X25519 ECDH                 │ │   │
-│  │ │  (32 B)   │ │      │  │ ephemeral_sk ──► PK_ephemeral (32 B)│ │   │
-│  │ └───────────┘ │      │  │ ECDH(sk, PK) ──► Shared Secret₂     │ │   │
-│  └───────────────┘      │  └────────────────────┬────────────────┘ │   │
-│                         │                       │                  │   │
-│                         │  ┌─────────────────────────────────────┐ │   │
-│                         │  │         HKDF-SHA256 Combine         │ │   │
-│                         │  │                                     │ │   │
-│                         │  │  info = &quot;LatticeArc-Hybrid-KEM-SS-v1&quot; ‖ len(static_pk) ‖ static_pk ‖ len(ephemeral_pk) ‖ ephemeral_pk │ │   │
-│                         │  │  IKM  = SS₁ ║ SS₂ (64 bytes)        │ │   │
-│                         │  │            ↓                        │ │   │
-│                         │  │  Hybrid Shared Secret (64 B)        │ │   │
-│                         │  └─────────────────────────────────────┘ │   │
-│                         └──────────────────────────────────────────┘   │
-│                                                                         │
-│  Output Ciphertext:  ML-KEM CT (1088 B) ║ X25519 PK (32 B) = 1120 B    │
-│  Output Secret:      64-byte hybrid shared secret                       │
-└─────────────────────────────────────────────────────────────────────────┘
+<h2 id="architecture"><a class="doc-anchor" href="#architecture">§</a>Architecture</h2><div class="example-wrap"><pre class="language-text"><code>┌──────────────────────────────────────────────────────────────────────────┐
+│                        HYBRID KEM: Encapsulation                         │
+├──────────────────────────────────────────────────────────────────────────┤
+│ Recipient&#39;s public key: ek (ML-KEM), x_pk (X25519, 32 B)                 │
+│                                                                          │
+│ ML-KEM.Encaps(ek)              ──► kem_ct, ss_pq (32 B)                  │
+│ X25519 ephemeral key pair      ──► eph_sk, eph_pk (32 B)                 │
+│ X25519(eph_sk, x_pk)           ──► ss_classical (32 B)                   │
+│                                                                          │
+│ HKDF-SHA256 combiner                                                     │
+│   IKM  = ss_pq ‖ ss_classical (64 B)                                     │
+│   salt = none (32 zero bytes)                                            │
+│   info = &quot;LatticeArc-Hybrid-KEM-SS-v1&quot;                                   │
+│          ‖ len(x_pk)    ‖ x_pk                                           │
+│          ‖ len(ek)      ‖ ek                                             │
+│          ‖ len(eph_pk)  ‖ eph_pk                                         │
+│          ‖ len(kem_ct)  ‖ kem_ct                                         │
+│          ‖ len(context) ‖ context      (*_with_context only)             │
+│   L    = 64                                                              │
+│                                                                          │
+│ Sent or stored: kem_ct, eph_pk                                           │
+│ Kept secret:    64-byte hybrid shared secret                             │
+└──────────────────────────────────────────────────────────────────────────┘
 
-┌─────────────────────────────────────────────────────────────────────────┐
-│                    HYBRID KEM: Decapsulation Flow                       │
-├─────────────────────────────────────────────────────────────────────────┤
-│                                                                         │
-│  ┌───────────────┐      ┌──────────────────────────────────────────┐   │
-│  │   Ciphertext  │      │           Recipient (Decapsulator)       │   │
-│  │   (1120 B)    │      │                                          │   │
-│  │               │      │  ┌─────────────────────────────────────┐ │   │
-│  │ ┌───────────┐ │      │  │         ML-KEM-768 Decaps          │ │   │
-│  │ │ ML-KEM CT │─┼──────┼─►│ SK + CT ──► Shared Secret₁ (32 B)  │ │   │
-│  │ │ (1088 B)  │ │      │  └────────────────────┬────────────────┘ │   │
-│  │ └───────────┘ │      │                       │                  │   │
-│  │               │      │  ┌─────────────────────────────────────┐ │   │
-│  │ ┌───────────┐ │      │  │         X25519 ECDH                 │ │   │
-│  │ │ X25519 PK │─┼──────┼─►│ ECDH(my_sk, ephemeral_pk)           │ │   │
-│  │ │  (32 B)   │ │      │  │         ──► Shared Secret₂ (32 B)  │ │   │
-│  │ └───────────┘ │      │  └────────────────────┬────────────────┘ │   │
-│  └───────────────┘      │                       │                  │   │
-│                         │  ┌─────────────────────────────────────┐ │   │
-│                         │  │         HKDF-SHA256 Combine         │ │   │
-│                         │  │  Hybrid Shared Secret (64 B)        │ │   │
-│                         │  └─────────────────────────────────────┘ │   │
-│                         └──────────────────────────────────────────┘   │
-└─────────────────────────────────────────────────────────────────────────┘</code></pre></div><h2 id="key-sizes-summary"><a class="doc-anchor" href="#key-sizes-summary">§</a>Key Sizes Summary</h2><div class="table"><table><thead><tr><th>Component</th><th>Public Key</th><th>Secret Key</th><th>Ciphertext</th><th>Shared Secret</th></tr></thead><tbody>
+┌──────────────────────────────────────────────────────────────────────────┐
+│                        HYBRID KEM: Decapsulation                         │
+├──────────────────────────────────────────────────────────────────────────┤
+│ Recipient&#39;s secret key: dk (ML-KEM), x_sk (X25519, 32 B)                 │
+│ Received: kem_ct, eph_pk                                                 │
+│                                                                          │
+│ ML-KEM.Decaps(dk, kem_ct)      ──► ss_pq (32 B)                          │
+│ X25519(x_sk, eph_pk)           ──► ss_classical (32 B)                   │
+│                                                                          │
+│ Same HKDF-SHA256 combiner, same info; ek and x_pk come from the          │
+│ recipient&#39;s own key pair  ──► 64-byte hybrid shared secret               │
+└──────────────────────────────────────────────────────────────────────────┘</code></pre></div>
+<p>Each <code>len</code> is a <code>u32</code>, big-endian. The byte-level specification, with the
+stored encoding and what a reader must refuse, is
+<code>docs/ENCRYPTION_FORMATS.md</code>.</p>
+<h2 id="key-sizes-summary"><a class="doc-anchor" href="#key-sizes-summary">§</a>Key Sizes Summary</h2>
+<p><a href="fn.generate_keypair.html" title="fn latticearc::hybrid::kem_hybrid::generate_keypair"><code>generate_keypair</code></a> uses ML-KEM-768; <a href="fn.generate_keypair_with_level.html" title="fn latticearc::hybrid::kem_hybrid::generate_keypair_with_level"><code>generate_keypair_with_level</code></a> takes
+any of the three parameter sets.</p>
+<div class="table"><table><thead><tr><th>Component</th><th>Public Key</th><th>Secret Key</th><th>Ciphertext</th><th>Shared Secret</th></tr></thead><tbody>
+<tr><td>ML-KEM-512</td><td>800 B</td><td>1632 B</td><td>768 B</td><td>32 B</td></tr>
 <tr><td>ML-KEM-768</td><td>1184 B</td><td>2400 B</td><td>1088 B</td><td>32 B</td></tr>
+<tr><td>ML-KEM-1024</td><td>1568 B</td><td>3168 B</td><td>1568 B</td><td>32 B</td></tr>
 <tr><td>X25519</td><td>32 B</td><td>32 B</td><td>32 B</td><td>32 B</td></tr>
-<tr><td><strong>Hybrid</strong></td><td><strong>1216 B</strong></td><td><strong>2432 B</strong></td><td><strong>1120 B</strong></td><td><strong>64 B</strong></td></tr>
+<tr><td><strong>Hybrid 512</strong></td><td><strong>832 B</strong></td><td><strong>1664 B</strong></td><td><strong>800 B</strong></td><td><strong>64 B</strong></td></tr>
+<tr><td><strong>Hybrid 768</strong></td><td><strong>1216 B</strong></td><td><strong>2432 B</strong></td><td><strong>1120 B</strong></td><td><strong>64 B</strong></td></tr>
+<tr><td><strong>Hybrid 1024</strong></td><td><strong>1600 B</strong></td><td><strong>3200 B</strong></td><td><strong>1600 B</strong></td><td><strong>64 B</strong></td></tr>
 </tbody></table>
 </div><h2 id="security-properties"><a class="doc-anchor" href="#security-properties">§</a>Security Properties</h2>
 <ul>
