@@ -59,9 +59,11 @@ impl ChaCha20Poly1305Cipher {
         if key.len() != CHACHA20_POLY1305_KEY_LEN {
             return Err(AeadError::InvalidKeyLength);
         }
-        let mut key_bytes = [0u8; CHACHA20_POLY1305_KEY_LEN];
-        key_bytes.copy_from_slice(key);
-        Ok(ChaCha20Poly1305Cipher { key_bytes })
+        // Copy the key straight into the zeroize-on-drop struct, so no
+        // separate named stack copy of it is left behind.
+        let mut cipher = ChaCha20Poly1305Cipher { key_bytes: [0u8; CHACHA20_POLY1305_KEY_LEN] };
+        cipher.key_bytes.copy_from_slice(key);
+        Ok(cipher)
     }
 
     /// Construct bypassing the `AeadError::WeakKey` guard. KAT-only.
@@ -307,9 +309,11 @@ impl XChaCha20Poly1305Cipher {
         if key.len() != CHACHA20_POLY1305_KEY_LEN {
             return Err(AeadError::InvalidKeyLength);
         }
-        let mut key_bytes = [0u8; CHACHA20_POLY1305_KEY_LEN];
-        key_bytes.copy_from_slice(key);
-        Ok(XChaCha20Poly1305Cipher { key_bytes })
+        // Copy the key straight into the zeroize-on-drop struct, so no
+        // separate named stack copy of it is left behind.
+        let mut cipher = XChaCha20Poly1305Cipher { key_bytes: [0u8; CHACHA20_POLY1305_KEY_LEN] };
+        cipher.key_bytes.copy_from_slice(key);
+        Ok(cipher)
     }
 
     /// Generate a random key for XChaCha20-Poly1305.

@@ -24,7 +24,7 @@
 use aes::cipher::{BlockCipherEncrypt, KeyInit};
 use aes::{Aes128, Aes192, Aes256};
 use thiserror::Error;
-use zeroize::{Zeroize, ZeroizeOnDrop};
+use zeroize::{Zeroize, ZeroizeOnDrop, Zeroizing};
 
 /// Error types for CMAC operations
 #[derive(Debug, Error)]
@@ -105,13 +105,13 @@ fn ct_xor_block_if(block: &mut [u8; 16], rb: &[u8; 16], condition: u8) {
 
 /// Left shift a 128-bit block by 1 bit (constant-time)
 ///
-/// Returns the MSB that was shifted out (0 or 1)
+/// Writes the shifted block into `result` (so the caller decides where the
+/// subkey material lives) and returns the MSB that was shifted out (0 or 1).
 ///
 /// Bitwise shifts in Rust are safe and cannot overflow - they are defined
 /// to shift in zeros and the result fits in the same integer type.
 #[inline(always)]
-fn left_shift_block(block: &[u8; 16]) -> ([u8; 16], u8) {
-    let mut result = [0u8; 16];
+fn left_shift_block(block: &[u8; 16], result: &mut [u8; 16]) -> u8 {
     let mut overflow = 0u8;
 
     // Process bytes with carry propagation for left shift (reverse iteration)
@@ -123,7 +123,7 @@ fn left_shift_block(block: &[u8; 16]) -> ([u8; 16], u8) {
         overflow = (current_byte >> 7) & 1;
     }
 
-    (result, overflow)
+    overflow
 }
 
 /// Generate CMAC subkeys K1 and K2 from the encryption key
@@ -148,32 +148,29 @@ fn generate_subkeys(key: &[u8]) -> Result<CmacSubkeys, CmacError> {
         _ => return Err(CmacError::InvalidKeyLength { actual: key.len() }),
     }
 
-    // Step 1: Compute L = AES_K(0^128)
-    let l_block = match key.len() {
+    // Step 1: Compute L = AES_K(0^128). `L` determines both subkeys, so it
+    // lives in a zeroizing buffer, and K1/K2 are written straight into the
+    // zeroize-on-drop `CmacSubkeys` rather than built in plain locals.
+    let mut l_block = Zeroizing::new([0u8; 16]);
+    match key.len() {
         16 => {
             let cipher = Aes128::new_from_slice(key)
                 .map_err(|_e| CmacError::ComputationError("AES key init failed".to_string()))?;
-            let mut block = [0u8; 16];
-            cipher.encrypt_block((&mut block).into());
-            block
+            cipher.encrypt_block((&mut *l_block).into());
         }
         24 => {
             // AES-192 requires 24-byte keys
             let cipher = Aes192::new_from_slice(key)
                 .map_err(|_e| CmacError::ComputationError("AES key init failed".to_string()))?;
-            let mut block = [0u8; 16];
-            cipher.encrypt_block((&mut block).into());
-            block
+            cipher.encrypt_block((&mut *l_block).into());
         }
         32 => {
             let cipher = Aes256::new_from_slice(key)
                 .map_err(|_e| CmacError::ComputationError("AES key init failed".to_string()))?;
-            let mut block = [0u8; 16];
-            cipher.encrypt_block((&mut block).into());
-            block
+            cipher.encrypt_block((&mut *l_block).into());
         }
         _ => return Err(CmacError::InvalidKeyLength { actual: key.len() }),
-    };
+    }
 
     // RB constant for 128-bit blocks = 0x87
     const RB: [u8; 16] = [
@@ -182,16 +179,15 @@ fn generate_subkeys(key: &[u8]) -> Result<CmacSubkeys, CmacError> {
     ];
 
     // Step 2: Derive K1
-    let (k1_shifted, k1_msb) = left_shift_block(&l_block);
-    let mut k1 = k1_shifted;
-    ct_xor_block_if(&mut k1, &RB, k1_msb);
+    let mut subkeys = CmacSubkeys { k1: [0u8; 16], k2: [0u8; 16] };
+    let k1_msb = left_shift_block(&l_block, &mut subkeys.k1);
+    ct_xor_block_if(&mut subkeys.k1, &RB, k1_msb);
 
     // Step 3: Derive K2
-    let (k2_shifted, k2_msb) = left_shift_block(&k1);
-    let mut k2 = k2_shifted;
-    ct_xor_block_if(&mut k2, &RB, k2_msb);
+    let k2_msb = left_shift_block(&subkeys.k1, &mut subkeys.k2);
+    ct_xor_block_if(&mut subkeys.k2, &RB, k2_msb);
 
-    Ok(CmacSubkeys { k1, k2 })
+    Ok(subkeys)
 }
 
 /// Apply padding and compute CMAC tag

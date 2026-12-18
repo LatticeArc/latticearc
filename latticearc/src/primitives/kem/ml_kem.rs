@@ -734,9 +734,11 @@ impl MlKemSharedSecret {
                 key_type: "shared secret".to_string(),
             });
         }
-        let mut bytes = [0u8; 32];
-        bytes.copy_from_slice(data);
-        Ok(Self { data: bytes })
+        // Copy straight into the zeroize-on-drop struct, so no separate named
+        // stack copy of the shared secret is left behind.
+        let mut ss = Self { data: [0u8; 32] };
+        ss.data.copy_from_slice(data);
+        Ok(ss)
     }
 
     /// Expose the shared secret bytes.
@@ -1232,10 +1234,9 @@ impl MlKem {
             )));
         }
 
-        let mut ss_array = [0u8; 32];
-        ss_array.copy_from_slice(ss_bytes);
-
-        let ml_kem_ss = MlKemSharedSecret::new(ss_array);
+        // Length checked above; copy straight into the zeroize-on-drop struct.
+        let mut ml_kem_ss = MlKemSharedSecret { data: [0u8; 32] };
+        ml_kem_ss.data.copy_from_slice(ss_bytes);
         let ml_kem_ct =
             MlKemCiphertext::new(public_key.security_level(), ciphertext.as_ref().to_vec())?;
 

@@ -52,7 +52,8 @@ pub(super) fn sample_nonzero_scalar() -> Scalar {
         let Ok(repr) = FieldBytes::try_from(&nonce_bytes[..]) else {
             continue;
         };
-        let candidate: Option<Scalar> = Scalar::from_repr(repr).into();
+        let repr = zeroize::Zeroizing::new(repr);
+        let candidate: Option<Scalar> = Scalar::from_repr(*repr).into();
         if let Some(s) = candidate
             && !bool::from(s.ct_eq(&Scalar::ZERO))
         {

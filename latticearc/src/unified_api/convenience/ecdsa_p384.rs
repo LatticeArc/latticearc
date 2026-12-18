@@ -69,7 +69,8 @@ pub fn generate_ecdsa_p384_keypair(mode: SecurityMode) -> Result<(Vec<u8>, Zeroi
     mode.validate()?;
     let sk = SigningKey::generate_from_rng(&mut crate::primitives::rand::secure_rng());
     let public_key = VerifyingKey::from(&sk).to_sec1_point(false).as_bytes().to_vec();
-    let secret_key = Zeroizing::new(sk.to_bytes().to_vec());
+    let sk_bytes = Zeroizing::new(sk.to_bytes());
+    let secret_key = Zeroizing::new(sk_bytes.to_vec());
     Ok((public_key, secret_key))
 }
 

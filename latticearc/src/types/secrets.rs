@@ -149,6 +149,14 @@ impl<const N: usize> SecretBytes<N> {
         &self.bytes
     }
 
+    /// Mutable access for filling the buffer in place, so a secret can be
+    /// written straight into the zeroize-on-drop storage instead of being
+    /// built in a separate stack array first. Crate-internal.
+    #[inline]
+    pub(crate) fn expose_secret_mut(&mut self) -> &mut [u8; N] {
+        &mut self.bytes
+    }
+
     /// Create an independent copy.
     ///
     /// `Clone` is intentionally not derived. Use this method when duplication is

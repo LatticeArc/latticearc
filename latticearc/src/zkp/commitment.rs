@@ -95,12 +95,14 @@ impl HashCommitment {
     /// exceeds `u32::MAX` bytes (4 GiB).
     pub fn commit(value: &[u8]) -> Result<(Self, HashOpening)> {
         let rand_vec = Zeroizing::new(crate::primitives::rand::csprng::random_bytes(32));
-        let mut randomness = [0u8; 32];
+        // Keep the local copy of the randomness in a zeroizing buffer; only
+        // the copy handed to `HashOpening` (zeroize-on-drop) outlives this call.
+        let mut randomness = Zeroizing::new([0u8; 32]);
         randomness.copy_from_slice(&rand_vec);
 
         let commitment = Self::compute_hash(value, &randomness)?;
 
-        Ok((Self { commitment }, HashOpening::new(value.to_vec(), randomness)))
+        Ok((Self { commitment }, HashOpening::new(value.to_vec(), *randomness)))
     }
 
     /// Create a commitment with specific randomness (for deterministic tests)
@@ -235,7 +237,7 @@ impl PedersenCommitment {
     /// Returns an error if the value is not a valid scalar.
     pub fn commit(value: &[u8; 32]) -> Result<(Self, PedersenOpening)> {
         let rand_vec = Zeroizing::new(crate::primitives::rand::csprng::random_bytes(32));
-        let mut blinding = [0u8; 32];
+        let mut blinding = Zeroizing::new([0u8; 32]);
         blinding.copy_from_slice(&rand_vec);
 
         Self::commit_with_blinding(value, &blinding)

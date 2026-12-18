@@ -264,9 +264,11 @@ impl X25519SecretKey {
                 actual: bytes.len(),
             });
         }
-        let mut key_bytes = [0u8; X25519_KEY_SIZE];
-        key_bytes.copy_from_slice(bytes);
-        Ok(Self { bytes: key_bytes })
+        // Copy straight into the zeroize-on-drop struct, so no separate named
+        // stack copy of the key is left behind.
+        let mut key = Self { bytes: [0u8; X25519_KEY_SIZE] };
+        key.bytes.copy_from_slice(bytes);
+        Ok(key)
     }
 
     /// Expose the secret key bytes.
@@ -514,9 +516,9 @@ impl X25519StaticKeyPair {
     pub fn seed_bytes(&self) -> Result<Zeroizing<[u8; X25519_KEY_SIZE]>, EcdhError> {
         let seed: Curve25519SeedBin<'_> =
             self.private.as_be_bytes().map_err(|_e| EcdhError::KeyGenerationFailed)?;
-        let mut bytes = [0u8; X25519_KEY_SIZE];
+        let mut bytes = Zeroizing::new([0u8; X25519_KEY_SIZE]);
         bytes.copy_from_slice(seed.as_ref());
-        Ok(Zeroizing::new(bytes))
+        Ok(bytes)
     }
 
     /// Reconstruct a key pair from previously exported seed bytes.

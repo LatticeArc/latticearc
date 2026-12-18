@@ -1069,7 +1069,10 @@ pub fn generate_keypair(
             })?;
             (
                 MlDsaPublicKey { parameter_set, data: pk.into_bytes().to_vec() },
-                MlDsaSecretKey { parameter_set, data: Zeroizing::new(sk.into_bytes().to_vec()) },
+                MlDsaSecretKey {
+                    parameter_set,
+                    data: Zeroizing::new(Zeroizing::new(sk.into_bytes()).to_vec()),
+                },
             )
         }
         MlDsaParameterSet::MlDsa65 => {
@@ -1078,7 +1081,10 @@ pub fn generate_keypair(
             })?;
             (
                 MlDsaPublicKey { parameter_set, data: pk.into_bytes().to_vec() },
-                MlDsaSecretKey { parameter_set, data: Zeroizing::new(sk.into_bytes().to_vec()) },
+                MlDsaSecretKey {
+                    parameter_set,
+                    data: Zeroizing::new(Zeroizing::new(sk.into_bytes()).to_vec()),
+                },
             )
         }
         MlDsaParameterSet::MlDsa87 => {
@@ -1087,7 +1093,10 @@ pub fn generate_keypair(
             })?;
             (
                 MlDsaPublicKey { parameter_set, data: pk.into_bytes().to_vec() },
-                MlDsaSecretKey { parameter_set, data: Zeroizing::new(sk.into_bytes().to_vec()) },
+                MlDsaSecretKey {
+                    parameter_set,
+                    data: Zeroizing::new(Zeroizing::new(sk.into_bytes()).to_vec()),
+                },
             )
         }
     };
@@ -1136,21 +1145,30 @@ pub fn generate_keypair_from_seed(
             let (pk, sk) = ml_dsa_44::KG::keygen_from_seed(xi);
             (
                 MlDsaPublicKey { parameter_set, data: pk.into_bytes().to_vec() },
-                MlDsaSecretKey { parameter_set, data: Zeroizing::new(sk.into_bytes().to_vec()) },
+                MlDsaSecretKey {
+                    parameter_set,
+                    data: Zeroizing::new(Zeroizing::new(sk.into_bytes()).to_vec()),
+                },
             )
         }
         MlDsaParameterSet::MlDsa65 => {
             let (pk, sk) = ml_dsa_65::KG::keygen_from_seed(xi);
             (
                 MlDsaPublicKey { parameter_set, data: pk.into_bytes().to_vec() },
-                MlDsaSecretKey { parameter_set, data: Zeroizing::new(sk.into_bytes().to_vec()) },
+                MlDsaSecretKey {
+                    parameter_set,
+                    data: Zeroizing::new(Zeroizing::new(sk.into_bytes()).to_vec()),
+                },
             )
         }
         MlDsaParameterSet::MlDsa87 => {
             let (pk, sk) = ml_dsa_87::KG::keygen_from_seed(xi);
             (
                 MlDsaPublicKey { parameter_set, data: pk.into_bytes().to_vec() },
-                MlDsaSecretKey { parameter_set, data: Zeroizing::new(sk.into_bytes().to_vec()) },
+                MlDsaSecretKey {
+                    parameter_set,
+                    data: Zeroizing::new(Zeroizing::new(sk.into_bytes()).to_vec()),
+                },
             )
         }
     };

@@ -29,6 +29,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   repository as its previous release), and any change to its build script
   read. The published fips204 0.5.1 crate was also compared file by file with
   the upstream source at tag v0.5.1.
+- The AEAD constructors no longer keep an unzeroized stack copy of the key.
+  The same change removes the explicit unzeroized copy where other secret
+  values were built in a plain local first: the hybrid KEM input keying
+  material and shared secret, ML-KEM shared secrets, X25519 secret keys,
+  SLH-DSA, ML-DSA and ECDSA P-384 key generation, the Ed25519 secret-key
+  export, the CMAC subkeys, and the ZKP commitment randomness and nonces. This removes those
+  explicit copies; it does not guarantee that the compiler leaves no other
+  copy.
 
 ### Changed
 

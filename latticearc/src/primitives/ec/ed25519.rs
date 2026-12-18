@@ -123,7 +123,7 @@ impl EcKeyPair for Ed25519KeyPair {
     }
 
     fn secret_key_bytes(&self) -> Zeroizing<Vec<u8>> {
-        Zeroizing::new(self.secret_key.to_bytes().to_vec())
+        Zeroizing::new(self.secret_key.as_bytes().to_vec())
     }
 }
 

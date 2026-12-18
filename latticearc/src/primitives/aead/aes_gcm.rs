@@ -66,9 +66,11 @@ macro_rules! impl_aes_gcm {
                 if key.len() != $key_len {
                     return Err(AeadError::InvalidKeyLength);
                 }
-                let mut key_bytes = [0u8; $key_len];
-                key_bytes.copy_from_slice(key);
-                Ok($name { key_bytes })
+                // Copy the key straight into the zeroize-on-drop struct, so
+                // no separate named stack copy of it is left behind.
+                let mut cipher = $name { key_bytes: [0u8; $key_len] };
+                cipher.key_bytes.copy_from_slice(key);
+                Ok(cipher)
             }
 
             /// Construct bypassing the `AeadError::WeakKey` guard.

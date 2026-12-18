@@ -585,17 +585,16 @@ impl SlhDsaSigningKey {
                     },
                     len: shake_128s::PK_LEN,
                 };
-                let signing_key = SlhDsaSigningKey {
+                // Write the secret key straight into the zeroize-on-drop
+                // struct; the array `into_bytes` returns is zeroized too.
+                let mut signing_key = SlhDsaSigningKey {
                     security_level,
-                    bytes: {
-                        let mut b = [0u8; shake_256s::SK_LEN];
-                        let sk_bytes = sk.into_bytes();
-                        b[..sk_bytes.len()].copy_from_slice(&sk_bytes);
-                        b
-                    },
+                    bytes: [0u8; shake_256s::SK_LEN],
                     len: shake_128s::SK_LEN,
                     verifying_key: verifying_key.clone(),
                 };
+                let sk_bytes = Zeroizing::new(sk.into_bytes());
+                signing_key.bytes[..shake_128s::SK_LEN].copy_from_slice(sk_bytes.as_slice());
                 (signing_key, verifying_key)
             }
             SlhDsaSecurityLevel::Shake192s => {
@@ -610,17 +609,16 @@ impl SlhDsaSigningKey {
                     },
                     len: shake_192s::PK_LEN,
                 };
-                let signing_key = SlhDsaSigningKey {
+                // Write the secret key straight into the zeroize-on-drop
+                // struct; the array `into_bytes` returns is zeroized too.
+                let mut signing_key = SlhDsaSigningKey {
                     security_level,
-                    bytes: {
-                        let mut b = [0u8; shake_256s::SK_LEN];
-                        let sk_bytes = sk.into_bytes();
-                        b[..sk_bytes.len()].copy_from_slice(&sk_bytes);
-                        b
-                    },
+                    bytes: [0u8; shake_256s::SK_LEN],
                     len: shake_192s::SK_LEN,
                     verifying_key: verifying_key.clone(),
                 };
+                let sk_bytes = Zeroizing::new(sk.into_bytes());
+                signing_key.bytes[..shake_192s::SK_LEN].copy_from_slice(sk_bytes.as_slice());
                 (signing_key, verifying_key)
             }
             SlhDsaSecurityLevel::Shake256s => {
@@ -635,17 +633,16 @@ impl SlhDsaSigningKey {
                     },
                     len: shake_256s::PK_LEN,
                 };
-                let signing_key = SlhDsaSigningKey {
+                // Write the secret key straight into the zeroize-on-drop
+                // struct; the array `into_bytes` returns is zeroized too.
+                let mut signing_key = SlhDsaSigningKey {
                     security_level,
-                    bytes: {
-                        let mut b = [0u8; shake_256s::SK_LEN];
-                        let sk_bytes = sk.into_bytes();
-                        b[..sk_bytes.len()].copy_from_slice(&sk_bytes);
-                        b
-                    },
+                    bytes: [0u8; shake_256s::SK_LEN],
                     len: shake_256s::SK_LEN,
                     verifying_key: verifying_key.clone(),
                 };
+                let sk_bytes = Zeroizing::new(sk.into_bytes());
+                signing_key.bytes[..shake_256s::SK_LEN].copy_from_slice(sk_bytes.as_slice());
                 (signing_key, verifying_key)
             }
         };

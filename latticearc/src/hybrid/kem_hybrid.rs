@@ -1130,16 +1130,13 @@ fn derive_hybrid_shared_secret_inner(
         ));
     }
 
-    // Input keying material: concatenation of the two 32-byte shared secrets.
-    // Stack-allocated fixed-size buffer (invariant I-2); dropped (and
-    // zeroized) when the function returns. Bounds are statically correct —
+    // Input keying material: concatenation of the two 32-byte shared secrets,
+    // written straight into the zeroize-on-drop buffer (invariant I-2), which
+    // is zeroized when the function returns. Bounds are statically correct —
     // both inputs are 32 bytes (verified above) and 32 + 32 == 64.
-    let ikm = {
-        let mut ikm_raw = [0u8; 64];
-        ikm_raw[..32].copy_from_slice(ml_kem_ss);
-        ikm_raw[32..].copy_from_slice(ecdh_ss);
-        crate::types::SecretBytes::<64>::new(ikm_raw)
-    };
+    let mut ikm = crate::types::SecretBytes::<64>::zero();
+    ikm.expose_secret_mut()[..32].copy_from_slice(ml_kem_ss);
+    ikm.expose_secret_mut()[32..].copy_from_slice(ecdh_ss);
 
     // Context info for domain separation and public-key binding, using
     // length-prefixed encoding to prevent canonicalization collisions
@@ -1221,15 +1218,18 @@ fn derive_hybrid_shared_secret_inner(
         })?;
 
     // HKDF returns a slice of exactly the requested length
-    // (HYBRID_SHARED_SECRET_LEN, passed above). The `try_into` can only fail
-    // if the underlying `hkdf` contract is violated; we surface that as a KDF
-    // error rather than panic, keeping this function total.
-    let key_array: [u8; HYBRID_SHARED_SECRET_LEN] =
-        hkdf_result.expose_secret().try_into().map_err(|_e| {
-            log_crypto_operation_error!(op::HYBRID_KEM_DERIVE, "HKDF output length mismatch");
-            HybridKemError::KdfError("KDF output length mismatch".to_string())
-        })?;
-    Ok(crate::types::SecretBytes::new(key_array))
+    // (HYBRID_SHARED_SECRET_LEN, passed above). The length check can only
+    // fail if the underlying `hkdf` contract is violated; we surface that as a
+    // KDF error rather than panic, keeping this function total. The key is
+    // copied straight into the zeroize-on-drop buffer.
+    let derived = hkdf_result.expose_secret();
+    if derived.len() != HYBRID_SHARED_SECRET_LEN {
+        log_crypto_operation_error!(op::HYBRID_KEM_DERIVE, "HKDF output length mismatch");
+        return Err(HybridKemError::KdfError("KDF output length mismatch".to_string()));
+    }
+    let mut key = crate::types::SecretBytes::<HYBRID_SHARED_SECRET_LEN>::zero();
+    key.expose_secret_mut().copy_from_slice(derived);
+    Ok(key)
 }
 
 #[cfg(test)]
