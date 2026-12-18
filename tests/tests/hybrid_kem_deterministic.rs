@@ -50,8 +50,11 @@ const EPHEMERAL_PK: [u8; 32] = [
 ///
 /// The `info` input uses HPKE §5.1 / RFC 9180 length-prefix encoding for
 /// unambiguous concatenation:
-///   info = domain_label || u32_be(static_pk.len()) || static_pk
+///   info = domain_label
+///        || u32_be(ecdh_static_pk.len()) || ecdh_static_pk
+///        || u32_be(ml_kem_static_pk.len()) || ml_kem_static_pk
 ///        || u32_be(ephemeral_pk.len()) || ephemeral_pk
+///        || u32_be(kem_ct.len()) || kem_ct
 fn independent_hkdf(
     ml_kem_ss: &[u8],
     ecdh_ss: &[u8],
