@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.20.1] - 2026-12-18
+
 ### Security
 
 - `fips204` 0.4.6 → 0.5.1 (ML-DSA). Both fixes concern builds with

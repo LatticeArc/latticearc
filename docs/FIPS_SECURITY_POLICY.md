@@ -1,7 +1,7 @@
 # FIPS 140-3 Security Policy
 
 **Module Name**: LatticeArc Cryptographic Module
-**Module Version**: 0.20.0
+**Module Version**: 0.20.1
 
 > CI gate `fips-policy-version` (`lint-extras.yml`) enforces that this
 > stamp matches `[workspace.package].version` in `Cargo.toml` exactly.
@@ -30,7 +30,7 @@
 | Field | Value |
 |-------|-------|
 | Module Name | LatticeArc Cryptographic Module |
-| Module Version | 0.20.0 |
+| Module Version | 0.20.1 |
 | Module Type | Software library |
 | Security Level | Level 1 (overall) |
 | Language | Rust (edition 2024, MSRV 1.100) |
@@ -322,6 +322,7 @@ Not applicable — software-only module (FIPS 140-3 Level 1).
 
 | Version | Date | Changes |
 |---------|------|---------|
+| 0.20.1 | 2026-12-18 | **No change to the power-up self-tests; no new algorithm.** ML-DSA moves to `fips204` 0.5.1 for two security fixes in builds with overflow checks (RUSTSEC-2026-0682 / GHSA-qm6h-6xvj-x26r, GHSA-76g4-mq38-7mcv). Keys and signatures are byte-for-byte unchanged; a stored secret key with an out-of-range coefficient is now refused, and signing stops after 814 attempts, both with the existing opaque signing error. SLH-DSA moves to `fips205` 0.5.0 (byte-for-byte unchanged). Every other dependency moves to its newest release, including `aws-lc-fips-sys` 0.14.5 → 0.14.6. |
 | 0.20.0 | 2026-12-14 | **No change to the power-up self-tests; no new algorithm; no change to any cryptographic algorithm or its behaviour.** Dependency refresh only: the lockfile moves `aws-lc-rs` 1.19.0 → 1.20.0 (`aws-lc-fips-sys` 0.14.4 → 0.14.5) and clears advisories in `curve25519-dalek` and `serde_json`. |
 | 0.19.0 | 2026-11-18 | **No change to the power-up self-tests; no new algorithm; no change to any cryptographic algorithm or its behaviour.** Minimum supported Rust version raised from 1.99 to 1.100 (the development toolchain since 0.17.0). |
 | 0.18.0 | 2026-11-18 | **No change to the power-up self-tests; no new algorithm; no change to any cryptographic algorithm or its behaviour.** Public timestamps move from `chrono::DateTime<Utc>` to the crate's platform-independent `Timestamp` (chrono is unmaintained, RUSTSEC-2026-0543); serialized timestamps are byte-identical to 0.17.0. New audit-log lines (format 2) hash the exact stored event bytes; format-1 lines still verify, and audit chains now continue across process restarts. The `zkp-serde` feature (non-FIPS ZKP module) drops `serde_with` for an internal adapter with the same encoding. |

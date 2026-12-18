@@ -1813,7 +1813,7 @@ dependencies = [
 
 [[package]]
 name = "latticearc"
-version = "0.20.0"
+version = "0.20.1"
 dependencies = [
  "aes",
  "argon2",
@@ -1861,7 +1861,7 @@ dependencies = [
 
 [[package]]
 name = "latticearc-cli"
-version = "0.20.0"
+version = "0.20.1"
 dependencies = [
  "anyhow",
  "base64",
@@ -1880,7 +1880,7 @@ dependencies = [
 
 [[package]]
 name = "latticearc-ffi"
-version = "0.20.0"
+version = "0.20.1"
 dependencies = [
  "hex",
  "latticearc",
@@ -1894,7 +1894,7 @@ dependencies = [
 
 [[package]]
 name = "latticearc-tests"
-version = "0.20.0"
+version = "0.20.1"
 dependencies = [
  "aes-gcm",
  "anyhow",
