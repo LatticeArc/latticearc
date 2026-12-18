@@ -46,7 +46,7 @@ fn hex(b: &[u8]) -> String {
 /// Deterministic RNG that cycles the seed bytes.
 /// Used ONLY for keygen regression tests — not for production crypto.
 ///
-/// `fips204 0.4.x` uses `rand_core 0.6` traits (its `try_keygen_with_rng`
+/// `fips204` (0.4 and 0.5) uses `rand_core 0.6` traits (its `try_keygen_with_rng`
 /// signature: `<R: CryptoRng + RngCore>` where both are from `rand_core 0.6`).
 /// We implement those traits via the `rand_core_0_6` workspace alias rather
 /// than `rand_core 0.9` so the type satisfies `fips204`'s bound.

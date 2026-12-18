@@ -14,7 +14,7 @@ preventing CPU-DoS of the OpenSSL `CVE-2024-4603` / `CVE-2023-5678` / `CVE-2023-
 | HKDF-Expand (`kdf/hkdf.rs`) | output `length` | caller-supplied | **Yes** — `length ≤ 255 × HashLen = 8160 bytes` per RFC 5869 (see `MAX_LEN` check in `hkdf_expand()`). |
 | SP 800-108 Counter-KDF (`kdf/sp800_108_counter_kdf.rs`) | `key_length` | caller-supplied | **Yes** — `key_length ≤ max_len = (2^32) × HASH_LEN = 2^37 bytes` for the 32-bit counter and 256-bit hash (see `max_len` in `sp800_108_counter_kdf()`). |
 | ML-KEM keygen/encaps/decaps (`kem/ml_kem.rs`) | polynomial coefficient loops | algorithm parameter set | **Yes** — fixed at 256 coefficients per polynomial by FIPS 203; not input-driven. |
-| ML-DSA sign/verify (via `fips204` crate) | rejection sampling loop | internal, rejection-sampled | Delegated to `fips204`; upstream bounds enforced. |
+| ML-DSA sign/verify (via `fips204` crate) | rejection sampling loop | internal, rejection-sampled | **Yes** — delegated to `fips204`, which since 0.5.0 ends signing with an error after 814 attempts (FIPS 204 Appendix C); LatticeArc maps it to the opaque `SigningError`. Verification has no loop. |
 | SLH-DSA sign/verify (via `fips205` crate) | Merkle tree traversal | fixed by parameter set | Delegated to `fips205`; depth is constant per level. |
 | FN-DSA sign/verify (via `fn-dsa` crate) | rejection sampling | internal | Delegated to `fn-dsa`. |
 | AES-GCM encrypt/decrypt (`aead/aes_gcm.rs`) | plaintext/ciphertext length | caller-supplied | **Yes** — `validate_encryption_size` / `validate_decryption_size` cap at 100 MiB (see calls inside `AesGcm::encrypt` / `AesGcm::decrypt`). |

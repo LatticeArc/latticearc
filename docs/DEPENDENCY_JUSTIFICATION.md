@@ -20,7 +20,7 @@ flowchart TB
     end
 
     subgraph "NIST PQ Signatures"
-        F204["fips204 0.4.6\nML-DSA"]
+        F204["fips204 0.5.1\nML-DSA"]
         F205["fips205 0.4.1\nSLH-DSA"]
         FNDSA["fn-dsa 0.3.0\nFN-DSA"]
     end
@@ -87,7 +87,7 @@ flowchart TB
 - **Security Audit**: Part of AWS-LC FIPS validation
 - **Usage**: Transitive dependency via aws-lc-rs
 
-#### 3. fips204 (=v0.4.6, exact pin)
+#### 3. fips204 (=v0.5.1, exact pin)
 - **Purpose**: ML-DSA (Module-Lattice Digital Signature Algorithm) - FIPS 204
 - **Justification**:
   - Pure Rust implementation of ML-DSA (Dilithium)
@@ -105,6 +105,18 @@ flowchart TB
   `cargo update` could regress signature verification for downstream
   consumers on a fresh resolve. Bump intentionally and re-run the FIPS
   validation suite when updating.
+- **0.5.1 (LatticeArc 0.20.1)**: taken before the 7-day cooldown of
+  `.cargo/config.toml` ends, by a recorded single-crate exception, for two
+  security fixes in builds with `overflow-checks = true`: RUSTSEC-2026-0682 /
+  GHSA-qm6h-6xvj-x26r (a possible 32-bit overflow when verifying a chosen key
+  and signature) and GHSA-76g4-mq38-7mcv (signing compiled to branches on
+  secret coefficients). The published crate was compared file by file with
+  the upstream git tag v0.5.1: only the `Cargo.toml` normalisation,
+  `.cargo_vcs_info.json` and the `Cargo.lock` that `cargo package` writes
+  differ. HashML-DSA now goes through the crate's `try_hash_sign_with_seed` /
+  `hash_verify`, which take the digest and the DER-encoded OID; the removed
+  `_internal_sign` / `_internal_verify` hooks are no longer used. Keys and
+  signatures are byte-for-byte unchanged against 0.4.6.
 
 #### 4. fips205 (v0.4.1)
 - **Purpose**: SLH-DSA (Stateless Hash-based Digital Signature Algorithm) - FIPS 205
@@ -409,7 +421,7 @@ held in the graph by dependencies that have not migrated:
 
 | Retained version | Pulled in by |
 |------------------|--------------|
-| `sha2 0.10.9` | `fips204`, `fips205` |
+| `sha2 0.10.9` | `fips205` |
 | `sha3 0.10.9` | `fips203`, `fips204`, `fips205` |
 | `digest 0.10.7` | `blake2`, `sha2 0.10`, `sha3 0.10` |
 | `crypto-common 0.1.7` | `digest 0.10.7` |

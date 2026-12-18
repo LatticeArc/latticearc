@@ -343,11 +343,11 @@ ed25519-dalek = { version = "3.0.0", features = ["rand_core", "zeroize", "digest
 # the RustCrypto stack above.
 #
 # dalek 3.0 is on the `digest 0.11` / `sha2 0.11` generation, but the 0.10
-# generation stays in the graph regardless: `fips204 0.4.6` and `fips205
-# 0.4.1` — both at their newest published versions — still require
-# `sha2 ^0.10.8`, `sha3 ^0.10.2` and `rand_core ^0.6.4`. The split remains
-# contained — `subtle` / `ConstantTimeEq` glue between the two majors is
-# type-compatible.
+# generation stays in the graph regardless: `fips204 0.5.1` still requires
+# `sha3 ^0.10.9` and `rand_core ^0.6.4` (it no longer depends on `sha2`), and
+# `fips205` still requires `sha2 ^0.10.8`, `sha3 ^0.10` and `rand_core ^0.6.4`.
+# The split remains contained — `subtle` / `ConstantTimeEq` glue between the
+# two majors is type-compatible.
 x25519-dalek = { version = "=3.0.0", features = ["static_secrets"] }
 # Post-quantum cryptography via aws-lc-rs.
 # The `fips` feature vendors the AWS-LC-FIPS 4.x module (aws-lc-rs 1.18+):
@@ -368,7 +368,12 @@ aws-lc-rs = { version = "1.19.0" }
 # verification or keygen behaviour in a downstream consumer's fresh
 # resolve. Bump intentionally and re-run the FIPS validation suite when
 # updating.
-fips204 = { version = "=0.4.6" } # ML-DSA (FIPS 204) — keep until aws-lc-rs exposes it
+#
+# fips204 0.5.1 is taken before the 7-day cooldown in .cargo/config.toml ends,
+# by a recorded single-crate exception, for its two security fixes
+# (RUSTSEC-2026-0682 / GHSA-qm6h-6xvj-x26r, GHSA-76g4-mq38-7mcv). The
+# published crate was compared file by file with the upstream tag v0.5.1.
+fips204 = { version = "=0.5.1" } # ML-DSA (FIPS 204) — keep until aws-lc-rs exposes it
 fips205 = { version = "=0.4.1" } # SLH-DSA (FIPS 205) — not yet in aws-lc-rs
 fn-dsa = { version = "=0.4.0" }  # FN-DSA (FIPS 206) — unique implementation
 

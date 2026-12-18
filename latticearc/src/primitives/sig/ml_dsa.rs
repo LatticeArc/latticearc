@@ -208,30 +208,6 @@ impl PrehashAlgorithm {
     }
 }
 
-/// Build the HashML-DSA message representative `M'` of FIPS 204 Algorithm 4
-/// step 23 / Algorithm 5 step 18:
-/// `IntegerToBytes(1, 1) || IntegerToBytes(|ctx|, 1) || ctx || OID || PH(M)`.
-///
-/// Returns `None` if `context` cannot be encoded in one byte (> 255 bytes);
-/// callers reject that case before reaching here.
-fn hash_ml_dsa_message_representative(
-    hash: PrehashAlgorithm,
-    digest: &[u8],
-    context: &[u8],
-) -> Option<Vec<u8>> {
-    let ctx_len = u8::try_from(context.len()).ok()?;
-    let oid = hash.oid_der();
-    let capacity =
-        2usize.saturating_add(context.len()).saturating_add(oid.len()).saturating_add(digest.len());
-    let mut m_prime = Vec::with_capacity(capacity);
-    m_prime.push(0x01);
-    m_prime.push(ctx_len);
-    m_prime.extend_from_slice(context);
-    m_prime.extend_from_slice(oid);
-    m_prime.extend_from_slice(digest);
-    Some(m_prime)
-}
-
 /// Error types for ML-DSA operations
 #[derive(Debug, Error)]
 #[non_exhaustive]
@@ -496,10 +472,7 @@ impl MlDsaPublicKey {
                 signature: signature.parameter_set(),
             });
         }
-        let m_prime =
-            hash_ml_dsa_message_representative(hash, digest, context).ok_or_else(opaque)?;
-
-        verify_message_representative(self, &m_prime, signature).ok_or_else(opaque)
+        hash_ml_dsa_verify(self, digest, hash, signature, context).ok_or_else(opaque)
     }
 
     /// Creates a new ML-DSA public key from raw bytes
@@ -772,18 +745,13 @@ impl MlDsaSecretKey {
 
     /// Shared body of [`Self::sign_prehashed`] / [`Self::sign_prehashed_with_rnd`].
     ///
-    /// The `fips204` crate's `try_hash_sign` hashes the *content* itself and
-    /// exposes no entry point that takes `PH(M)`, so this builds `M'`
-    /// (Algorithm 4 step 23) locally and hands it to the crate's
-    /// `_internal_sign`, whose `nist = true` path computes
-    /// `μ = H(tr || M')` verbatim (Algorithm 7 step 6) — exactly what
-    /// Algorithm 4 step 24 passes to `ML-DSA.Sign_internal`. The NIST ACVP
-    /// HashML-DSA vectors in `tests/src/validation/nist_kat/ml_dsa_acvp_kat.rs`
-    /// pin this equivalence byte-for-byte.
-    #[expect(
-        deprecated,
-        reason = "fips204 0.4.6 marks `_internal_sign` deprecated because it was added for                   NIST internal-interface vectors; it is the crate's only public entry point                   that accepts a caller-built message representative, and the crate is                   exact-pinned so the function cannot disappear under us"
-    )]
+    /// Checks the context, the pre-hash and the digest length here, then hands
+    /// the digest and the DER-encoded OID of `hash` to the `fips204` crate's
+    /// `try_hash_sign_with_seed`, which runs FIPS 204 Algorithm 4 from step 23
+    /// on: it builds `M' = 0x01 || |ctx| || ctx || OID || PH(M)` and signs it
+    /// with `rnd` as the hedging value. The NIST ACVP HashML-DSA vectors in
+    /// `tests/src/validation/nist_kat/ml_dsa_acvp_kat.rs` pin the result
+    /// byte for byte.
     fn sign_prehashed_inner(
         &self,
         digest: &[u8],
@@ -817,9 +785,6 @@ impl MlDsaSecretKey {
             );
             return Err(opaque_sign_err());
         }
-        let m_prime = hash_ml_dsa_message_representative(hash, digest, context)
-            .ok_or_else(opaque_sign_err)?;
-
         let log_reject = |stage: &'static str, e: &dyn std::fmt::Debug| {
             tracing::debug!(error = ?e, parameter_set = parameter_set.name(), "HashML-DSA sign rejected: {stage}");
         };
@@ -836,9 +801,9 @@ impl MlDsaSecretKey {
                     log_reject("SK deserialize", &e);
                     opaque_sign_err()
                 })?;
-                ml_dsa_44::_internal_sign(&sk, &m_prime, &[], *rnd)
+                sk.try_hash_sign_with_seed(rnd, digest, context, hash.oid_der())
                     .map_err(|e| {
-                        log_reject("_internal_sign", &e);
+                        log_reject("try_hash_sign_with_seed", &e);
                         opaque_sign_err()
                     })?
                     .to_vec()
@@ -854,9 +819,9 @@ impl MlDsaSecretKey {
                     log_reject("SK deserialize", &e);
                     opaque_sign_err()
                 })?;
-                ml_dsa_65::_internal_sign(&sk, &m_prime, &[], *rnd)
+                sk.try_hash_sign_with_seed(rnd, digest, context, hash.oid_der())
                     .map_err(|e| {
-                        log_reject("_internal_sign", &e);
+                        log_reject("try_hash_sign_with_seed", &e);
                         opaque_sign_err()
                     })?
                     .to_vec()
@@ -872,9 +837,9 @@ impl MlDsaSecretKey {
                     log_reject("SK deserialize", &e);
                     opaque_sign_err()
                 })?;
-                ml_dsa_87::_internal_sign(&sk, &m_prime, &[], *rnd)
+                sk.try_hash_sign_with_seed(rnd, digest, context, hash.oid_der())
                     .map_err(|e| {
-                        log_reject("_internal_sign", &e);
+                        log_reject("try_hash_sign_with_seed", &e);
                         opaque_sign_err()
                     })?
                     .to_vec()
@@ -1196,40 +1161,41 @@ pub fn generate_keypair_from_seed(
     Ok((pk, sk))
 }
 
-/// Run `ML-DSA.Verify_internal(pk, M', σ)` (FIPS 204 Algorithm 8) on a
-/// caller-built message representative.
+/// Run `HashML-DSA.Verify` (FIPS 204 Algorithm 5) through the `fips204`
+/// crate's `hash_verify`, which takes the digest and the DER-encoded OID of
+/// `hash` and builds `M'` itself.
 ///
 /// Returns `None` when the key or signature bytes fail to parse (the caller
-/// maps that to its opaque error), `Some(bool)` otherwise. Companion of
-/// `MlDsaSecretKey::sign_prehashed_inner`; see there for why the crate's
-/// `_internal_verify` is the right entry point.
-#[expect(
-    deprecated,
-    reason = "fips204 0.4.6 marks `_internal_verify` deprecated because it was added for               NIST internal-interface vectors; it is the crate's only public entry point               that accepts a caller-built message representative, and the crate is               exact-pinned so the function cannot disappear under us"
-)]
-fn verify_message_representative(
+/// maps that to its opaque error), `Some(bool)` otherwise. The caller has
+/// already checked the context, the pre-hash and the digest length; the
+/// crate repeats its own checks and answers `false` where they fail.
+/// Companion of `MlDsaSecretKey::sign_prehashed_inner`.
+fn hash_ml_dsa_verify(
     pk: &MlDsaPublicKey,
-    m_prime: &[u8],
+    digest: &[u8],
+    hash: PrehashAlgorithm,
     signature: &MlDsaSignature,
+    context: &[u8],
 ) -> Option<bool> {
+    let oid = hash.oid_der();
     match pk.parameter_set() {
         MlDsaParameterSet::MlDsa44 => {
             let pk_bytes: [u8; 1312] = pk.as_bytes().try_into().ok()?;
             let pk = ml_dsa_44::PublicKey::try_from_bytes(pk_bytes).ok()?;
             let sig_bytes: [u8; 2420] = signature.as_bytes().try_into().ok()?;
-            Some(ml_dsa_44::_internal_verify(&pk, m_prime, &sig_bytes, &[]))
+            Some(pk.hash_verify(digest, &sig_bytes, context, oid))
         }
         MlDsaParameterSet::MlDsa65 => {
             let pk_bytes: [u8; 1952] = pk.as_bytes().try_into().ok()?;
             let pk = ml_dsa_65::PublicKey::try_from_bytes(pk_bytes).ok()?;
             let sig_bytes: [u8; 3309] = signature.as_bytes().try_into().ok()?;
-            Some(ml_dsa_65::_internal_verify(&pk, m_prime, &sig_bytes, &[]))
+            Some(pk.hash_verify(digest, &sig_bytes, context, oid))
         }
         MlDsaParameterSet::MlDsa87 => {
             let pk_bytes: [u8; 2592] = pk.as_bytes().try_into().ok()?;
             let pk = ml_dsa_87::PublicKey::try_from_bytes(pk_bytes).ok()?;
             let sig_bytes: [u8; 4627] = signature.as_bytes().try_into().ok()?;
-            Some(ml_dsa_87::_internal_verify(&pk, m_prime, &sig_bytes, &[]))
+            Some(pk.hash_verify(digest, &sig_bytes, context, oid))
         }
     }
 }
@@ -1987,10 +1953,36 @@ mod prehash_tests {
         // (nor over the message representative M').
         let ph = sk.sign_prehashed(&digest, PrehashAlgorithm::Sha512, ctx).unwrap();
         assert!(!pk.verify(&digest, &ph, ctx).unwrap());
-        let m_prime =
-            hash_ml_dsa_message_representative(PrehashAlgorithm::Sha512, &digest, ctx).unwrap();
+        // M' of FIPS 204 Algorithm 4 step 23: 0x01 || |ctx| || ctx || OID || PH(M).
+        let oid = PrehashAlgorithm::Sha512.oid_der();
+        let m_prime = [&[0x01, 3][..], ctx, oid, &digest].concat();
         assert!(!pk.verify(&m_prime, &ph, ctx).unwrap());
         assert!(!pk.verify(&m_prime, &ph, &[]).unwrap());
+    }
+
+    /// fips204 0.5 refuses a secret key whose `s1` or `s2` has a coefficient
+    /// outside `[−η, η]` (FIPS 204 §7.2). Both signing paths must turn that
+    /// into the same opaque `SigningError`.
+    #[test]
+    fn malformed_secret_key_coefficient_is_refused_opaquely() {
+        let (_pk, sk) =
+            generate_keypair_from_seed(MlDsaParameterSet::MlDsa44, &[0x33u8; 32]).unwrap();
+        let mut bytes = sk.expose_secret().to_vec();
+        // ML-DSA-44 sk = ρ (32) || K (32) || tr (64) || s1 || s2 || t0. With
+        // η = 2 each coefficient is 3 bits holding η − x, so the value 7 is
+        // x = −5, outside [−2, 2].
+        bytes[128] |= 0x07;
+        let bad = MlDsaSecretKey::new(MlDsaParameterSet::MlDsa44, bytes).unwrap();
+        let err = bad.sign(b"m", b"ctx").unwrap_err();
+        assert!(
+            matches!(&err, MlDsaError::SigningError(m) if m == "ML-DSA signing failed"),
+            "{err:?}"
+        );
+        let err = bad.sign_prehashed(&sha512(b"m"), PrehashAlgorithm::Sha512, b"ctx").unwrap_err();
+        assert!(
+            matches!(&err, MlDsaError::SigningError(m) if m == "ML-DSA signing failed"),
+            "{err:?}"
+        );
     }
 
     #[test]
@@ -2116,36 +2108,30 @@ mod prehash_tests {
     proptest! {
         #![proptest_config(ProptestConfig::with_cases(256))]
 
+        /// A HashML-DSA signature verifies only under the digest, context
+        /// and pre-hash OID it was made over (FIPS 204 Algorithm 4 step 23
+        /// binds all three into `M'`).
         #[test]
-        fn message_representative_binds_context_and_digest(
+        fn prehashed_signature_binds_context_digest_and_oid(
             ctx1 in proptest::collection::vec(any::<u8>(), 1..=255),
             ctx2 in proptest::collection::vec(any::<u8>(), 1..=255),
             d1 in proptest::collection::vec(any::<u8>(), 64),
             d2 in proptest::collection::vec(any::<u8>(), 64),
         ) {
-            let m1 = hash_ml_dsa_message_representative(PrehashAlgorithm::Sha512, &d1, &ctx1).unwrap();
-            let m2 = hash_ml_dsa_message_representative(PrehashAlgorithm::Sha512, &d2, &ctx2).unwrap();
-            prop_assert_eq!(m1[0], 0x01);
-            prop_assert_eq!(usize::from(m1[1]), ctx1.len());
-            prop_assert_eq!(m1.len(), ctx1.len().saturating_add(2 + 11 + 64));
-            if ctx1 != ctx2 || d1 != d2 {
-                prop_assert_ne!(m1, m2);
-            } else {
-                prop_assert_eq!(m1, m2);
-            }
-            let m3 = hash_ml_dsa_message_representative(PrehashAlgorithm::Shake256, &d1, &ctx1).unwrap();
-            prop_assert_ne!(
-                hash_ml_dsa_message_representative(PrehashAlgorithm::Sha512, &d1, &ctx1).unwrap(),
-                m3
+            let (pk, sk) =
+                generate_keypair_from_seed(MlDsaParameterSet::MlDsa44, &[0x5Au8; 32]).unwrap();
+            let sig = sk
+                .sign_prehashed_with_rnd(&d1, PrehashAlgorithm::Sha512, &ctx1, &[0u8; 32])
+                .unwrap();
+            prop_assert!(pk.verify_prehashed(&d1, PrehashAlgorithm::Sha512, &sig, &ctx1).unwrap());
+            let same = ctx1 == ctx2 && d1 == d2;
+            prop_assert_eq!(
+                pk.verify_prehashed(&d2, PrehashAlgorithm::Sha512, &sig, &ctx2).unwrap(),
+                same
+            );
+            prop_assert!(
+                !pk.verify_prehashed(&d1, PrehashAlgorithm::Shake256, &sig, &ctx1).unwrap()
             );
         }
-    }
-
-    #[test]
-    fn message_representative_rejects_oversized_context() {
-        assert!(
-            hash_ml_dsa_message_representative(PrehashAlgorithm::Sha512, &[0u8; 64], &[0u8; 256])
-                .is_none()
-        );
     }
 }

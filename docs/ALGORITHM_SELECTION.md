@@ -211,7 +211,7 @@ flowchart TB
 | Algorithm | Backend | Version | Status |
 |-----------|---------|---------|--------|
 | **ML-KEM** | aws-lc-rs | 1.16.3 | FIPS 140-3 validated (with `--features fips`) |
-| **ML-DSA** | fips204 | 0.4.6 | NIST-compliant, awaiting aws-lc-rs stabilization |
+| **ML-DSA** | fips204 | 0.5.1 | NIST-compliant, awaiting aws-lc-rs stabilization |
 | **SLH-DSA** | fips205 | 0.4.1 | NIST-compliant (not FIPS-validated) |
 | **FN-DSA** | fn-dsa | 0.3.0 | draft FIPS 206 compliant (not FIPS-validated) |
 | **Ed25519** | ed25519-dalek | 2.1.1 | Audited, constant-time |

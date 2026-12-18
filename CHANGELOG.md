@@ -9,6 +9,48 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Security
+
+- `fips204` 0.4.6 → 0.5.1 (ML-DSA). Both fixes concern builds with
+  `overflow-checks = true`, which LatticeArc's own release profile sets (with
+  `panic = "abort"`), so they apply to the CLI, the FFI libraries and any
+  application built with overflow checks on, debug builds included:
+  - RUSTSEC-2026-0682 / GHSA-qm6h-6xvj-x26r: verifying a chosen public key and
+    signature could overflow a 32-bit sum. With overflow checks on that is a
+    panic, and in a `panic = "abort"` build the process ends; without them the
+    result may differ from FIPS 204. No such input is known. Every ML-DSA and
+    hybrid signature verification in LatticeArc is affected.
+  - GHSA-76g4-mq38-7mcv (low): with overflow checks on, signing compiled to
+    branches on secret coefficients. No attack is known. Every ML-DSA and
+    hybrid signing call is affected.
+- fips204 0.5.1 is taken before the repository's 7-day dependency cooldown
+  ends because of its security fixes, and the published crate was compared
+  file by file with the upstream source at tag v0.5.1.
+
+### Changed
+
+- ML-DSA keys, signatures and the stored-format vectors are byte-for-byte
+  unchanged: fixed-seed keys and fixed-`rnd` pure and pre-hashed signatures
+  for all three parameter sets and every permitted pre-hash match 0.4.6
+  exactly, and signatures made by 0.20.0 verify with this release and the
+  other way round.
+- HashML-DSA (`MlDsaSecretKey::sign_prehashed`, `MlDsaPublicKey::verify_prehashed`
+  and the hybrid pre-hashed mode) now uses fips204's `try_hash_sign_with_seed`
+  and `hash_verify`, which take the digest and the DER-encoded OID. LatticeArc
+  keeps its own checks in front of them (context 1..=255 bytes, a pre-hash
+  permitted for the parameter set, the exact digest length). fips204 0.5 removed
+  `_internal_sign` / `_internal_verify`, which LatticeArc used before, and
+  LatticeArc no longer builds `M'` itself.
+- A stored ML-DSA secret key whose `s1` or `s2` has a coefficient outside
+  `[−η, η]` is now refused when signing, with the same opaque
+  `MlDsaError::SigningError` as any other signing failure. Keys made by
+  LatticeArc never have such coefficients.
+- ML-DSA signing ends with that opaque `SigningError` after 814 attempts
+  (FIPS 204 Appendix C), which only a malformed key reaches, instead of
+  looping forever.
+- In builds without overflow checks, ML-DSA signing is about 3–4% slower
+  (upstream measurement); with overflow checks on it is faster.
+
 ### Documentation
 
 - `docs/WIRE_FORMAT.md`: the compatibility policy promised a decoder for an
