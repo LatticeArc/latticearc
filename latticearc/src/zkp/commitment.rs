@@ -11,10 +11,11 @@
 //! - **Binding**: Cannot open commitment to different value
 
 use crate::primitives::hash::{sha2::sha256, sha3::sha3_256};
+use crate::zkp::ec_utils;
 use crate::zkp::error::{Result, ZkpError};
 use k256::{
-    FieldBytes, ProjectivePoint, Scalar,
-    elliptic_curve::{PrimeField, group::GroupEncoding, sec1::ToSec1Point},
+    ProjectivePoint, Scalar,
+    elliptic_curve::{group::GroupEncoding, sec1::ToSec1Point},
 };
 use subtle::ConstantTimeEq;
 use zeroize::{Zeroize, ZeroizeOnDrop, Zeroizing};
@@ -267,8 +268,8 @@ impl PedersenCommitment {
         value: &[u8; 32],
         blinding: &[u8; 32],
     ) -> Result<(Self, PedersenOpening)> {
-        let v: Option<Scalar> = Scalar::from_repr(FieldBytes::from(*value)).into();
-        let r: Option<Scalar> = Scalar::from_repr(FieldBytes::from(*blinding)).into();
+        let v: Option<Scalar> = ec_utils::scalar_from_secret_bytes(value);
+        let r: Option<Scalar> = ec_utils::scalar_from_secret_bytes(blinding);
 
         let v = v.ok_or(ZkpError::InvalidScalar)?;
         let r = r.ok_or(ZkpError::InvalidScalar)?;
@@ -310,8 +311,8 @@ impl PedersenCommitment {
     /// Uses secp256k1 scalar multiplication and point addition.
     #[expect(clippy::arithmetic_side_effects, reason = "EC math is modular, cannot overflow")]
     pub fn verify(&self, opening: &PedersenOpening) -> Result<bool> {
-        let v: Option<Scalar> = Scalar::from_repr(FieldBytes::from(*opening.value())).into();
-        let r: Option<Scalar> = Scalar::from_repr(FieldBytes::from(*opening.blinding())).into();
+        let v: Option<Scalar> = ec_utils::scalar_from_secret_bytes(opening.value());
+        let r: Option<Scalar> = ec_utils::scalar_from_secret_bytes(opening.blinding());
 
         let Some(v) = v else {
             tracing::debug!("Pedersen verify: opening.value out of field");
@@ -494,6 +495,7 @@ impl PedersenCommitment {
 )]
 mod tests {
     use super::*;
+    use k256::{FieldBytes, elliptic_curve::PrimeField};
 
     #[test]
     fn test_hash_commitment_succeeds() {

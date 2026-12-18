@@ -145,10 +145,16 @@ macro_rules! impl_aes_gcm {
 
                 let aad = Aad::from(aad.unwrap_or(&[]));
 
-                let mut in_out = Vec::with_capacity(plaintext.len().saturating_add(TAG_LEN));
+                // `in_out` holds the plaintext until the seal succeeds, and the
+                // plaintext may be key material (key wrap, encrypted key
+                // files). Zeroizing wipes it on every return, including a
+                // failed seal. Same single allocation as before: the capacity
+                // covers plaintext and tag, so the append never reallocates.
+                let mut in_out =
+                    Zeroizing::new(Vec::with_capacity(plaintext.len().saturating_add(TAG_LEN)));
                 in_out.extend_from_slice(plaintext);
 
-                key.seal_in_place_append_tag(aws_nonce, aad, &mut in_out)
+                key.seal_in_place_append_tag(aws_nonce, aad, &mut *in_out)
                     .map_err(|_e| AeadError::EncryptionFailed(ENCRYPTION_FAILED.to_string()))?;
 
                 if in_out.len() < TAG_LEN {

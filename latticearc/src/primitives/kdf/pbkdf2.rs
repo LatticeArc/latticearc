@@ -443,7 +443,7 @@ pub(crate) fn pbkdf2_with_floor(
             ))
         })?;
         let block =
-            generate_block(password, &params.salt, params.iterations, block_index_u32, params.prf);
+            generate_block(password, &params.salt, params.iterations, block_index_u32, params.prf)?;
         let copy_len = std::cmp::min(block.len(), params.key_length.saturating_sub(offset));
         let end_offset = offset.checked_add(copy_len).ok_or_else(|| {
             LatticeArcError::InvalidParameter("Derived key offset overflow".to_string())
@@ -465,15 +465,17 @@ pub(crate) fn pbkdf2_with_floor(
 ///
 /// The returned buffer contains derived key material and is wrapped in
 /// `Zeroizing` to erase it automatically on drop, including on early error
-/// returns from the caller. Infallible: all underlying HMAC operations are
-/// infallible for valid key lengths (checked in `pbkdf2()`).
+/// returns from the caller.
+///
+/// # Errors
+/// Returns an error if the underlying HMAC call fails (see [`compute_prf`]).
 fn generate_block(
     password: &[u8],
     salt: &[u8],
     iterations: u32,
     block_index: u32,
     prf: PrfType,
-) -> Zeroizing<Vec<u8>> {
+) -> Result<Zeroizing<Vec<u8>>> {
     // Convert block index to bytes (big-endian). `block_input` only
     // carries public bytes today (salt + counter), so this is hygiene —
     // but the surrounding code is `Zeroizing<Vec<u8>>` and a future
@@ -483,7 +485,7 @@ fn generate_block(
     block_input.extend_from_slice(&block_index.to_be_bytes());
 
     // U_1 = PRF(password, salt || INT(block_index))
-    let mut u = compute_prf(password, &block_input, prf);
+    let mut u = compute_prf(password, &block_input, prf)?;
     let mut result: Zeroizing<Vec<u8>> = Zeroizing::new(u.to_vec());
 
     // U_2 = PRF(password, U_1) ⊕ U_1
@@ -491,22 +493,27 @@ fn generate_block(
     // ...
     // U_c = PRF(password, U_{c-1}) ⊕ U_{c-1}
     for _ in 1..iterations {
-        u = compute_prf(password, &u, prf);
+        u = compute_prf(password, &u, prf)?;
         for (res_byte, u_byte) in result.iter_mut().zip(u.iter()) {
             *res_byte ^= u_byte;
         }
     }
 
-    result
+    Ok(result)
 }
 
 /// Compute PRF (HMAC) for PBKDF2.
 ///
 /// Returns the HMAC output wrapped in `Zeroizing` because it is used directly
 /// as derived key material (both `U_1` and the XOR-chained iterates `U_i`).
-/// Infallible: aws-lc-rs `hmac::Key::new` accepts any key length, and
-/// `hmac::sign` cannot fail for HMAC-SHA256/SHA-512.
-fn compute_prf(password: &[u8], data: &[u8], prf: PrfType) -> Zeroizing<Vec<u8>> {
+/// The HMAC is written straight into the zeroizing buffer with
+/// `hmac::sign_to_buffer`; `hmac::sign` would return an `hmac::Tag`, which
+/// is `Copy` and never wiped.
+///
+/// # Errors
+/// Returns an error if aws-lc-rs reports an HMAC failure, which does not
+/// happen for HMAC-SHA256/SHA-512 with a buffer of the tag length.
+fn compute_prf(password: &[u8], data: &[u8], prf: PrfType) -> Result<Zeroizing<Vec<u8>>> {
     // Delegates to aws-lc-rs HMAC for FIPS-validated constant-time operation.
     // The same backend is used by HKDF, SP800-108, and the mac::hmac wrapper.
     let algorithm = match prf {
@@ -514,8 +521,10 @@ fn compute_prf(password: &[u8], data: &[u8], prf: PrfType) -> Zeroizing<Vec<u8>>
         PrfType::HmacSha512 => HMAC_SHA512,
     };
     let key = hmac::Key::new(algorithm, password);
-    let tag = hmac::sign(&key, data);
-    Zeroizing::new(tag.as_ref().to_vec())
+    let mut out = Zeroizing::new(vec![0u8; algorithm.tag_len()]);
+    hmac::sign_to_buffer(&key, data, &mut out)
+        .map_err(|_e| LatticeArcError::InvalidParameter("PBKDF2: HMAC failed".to_string()))?;
+    Ok(out)
 }
 
 /// Password-based key derivation with default parameters

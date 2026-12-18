@@ -219,8 +219,11 @@ impl SchnorrProver {
             .map_err(|e| ZkpError::SerializationError(format!("Invalid secret key: {e}")))?;
         let public_key = secret_key.public_key();
 
-        let secret_bytes_zeroizing: zeroize::Zeroizing<[u8; 32]> =
-            zeroize::Zeroizing::new(secret_key.to_bytes().into());
+        // `to_bytes()` returns a `FieldBytes` by value; hold it in
+        // `Zeroizing` too, and copy from it, so that copy is wiped as well.
+        let secret_field_bytes = zeroize::Zeroizing::new(secret_key.to_bytes());
+        let mut secret_bytes_zeroizing = zeroize::Zeroizing::new([0u8; 32]);
+        secret_bytes_zeroizing.copy_from_slice(&secret_field_bytes);
         let public_bytes: [u8; 33] = <[u8; 33]>::try_from(public_key.to_sec1_bytes().as_ref())
             .map_err(|e| {
                 ZkpError::SerializationError(format!("Failed to serialize public key: {e}"))
@@ -272,7 +275,7 @@ impl SchnorrProver {
         use zeroize::Zeroizing;
 
         // Parse secret key
-        let x: Option<Scalar> = Scalar::from_repr(FieldBytes::from(self.secret)).into();
+        let x: Option<Scalar> = ec_utils::scalar_from_secret_bytes(&self.secret);
         let x = Zeroizing::new(x.ok_or(ZkpError::InvalidScalar)?);
 
         // Nonce sampling (rejection sampling, rejects k = 0) lives in

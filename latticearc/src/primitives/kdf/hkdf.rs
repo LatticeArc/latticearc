@@ -20,7 +20,7 @@ use crate::prelude::error::{LatticeArcError, Result};
 use aws_lc_rs::hmac::{self, HMAC_SHA256};
 use subtle::ConstantTimeEq;
 use tracing::instrument;
-use zeroize::{Zeroize, Zeroizing};
+use zeroize::Zeroizing;
 
 /// HKDF result containing the derived key
 ///
@@ -160,21 +160,23 @@ pub fn hkdf_extract(salt: Option<&[u8]>, ikm: &[u8]) -> Result<Zeroizing<[u8; 32
     };
 
     // HKDF-Extract: PRK = HMAC-Hash(salt, IKM)
-    // Use aws-lc-rs HMAC directly to get raw PRK bytes
+    // `hmac::sign_to_buffer` writes the PRK straight into the zeroizing
+    // buffer. `hmac::sign` would return an `hmac::Tag`, which is `Copy` and
+    // never wiped, leaving a copy of the PRK behind.
     let key = hmac::Key::new(HMAC_SHA256, salt_bytes);
-    let tag = hmac::sign(&key, ikm);
-
-    let tag_bytes = tag.as_ref();
+    let mut prk_array = Zeroizing::new([0u8; 32]);
     // HMAC-SHA256 always produces exactly 32 bytes (RFC 2104).
     // Returning all-zeros on shorter output would be a dangerous silent failure.
-    let src = tag_bytes.get(..32).ok_or_else(|| LatticeArcError::ValidationError {
-        message: format!(
-            "HKDF-Extract: HMAC-SHA256 output is {} bytes, expected 32",
-            tag_bytes.len()
-        ),
-    })?;
-    let mut prk_array = Zeroizing::new([0u8; 32]);
-    prk_array.copy_from_slice(src);
+    let written = hmac::sign_to_buffer(&key, ikm, prk_array.as_mut_slice())
+        .map_err(|_e| LatticeArcError::ValidationError {
+            message: "HKDF-Extract: HMAC-SHA256 failed".to_string(),
+        })?
+        .len();
+    if written != 32 {
+        return Err(LatticeArcError::ValidationError {
+            message: format!("HKDF-Extract: HMAC-SHA256 output is {written} bytes, expected 32"),
+        });
+    }
 
     Ok(prk_array)
 }
@@ -244,7 +246,9 @@ pub fn hkdf_expand(prk: &[u8; 32], info: Option<&[u8]>, length: usize) -> Result
     let n = length.div_ceil(HASH_LEN);
 
     let info_bytes = info.unwrap_or(&[]);
-    let mut output = Vec::with_capacity(length);
+    // Pre-sized to `length`, so it never reallocates; zeroizing so an early
+    // return does not leave partial output behind.
+    let mut output = Zeroizing::new(Vec::with_capacity(length));
     let mut t_prev = Zeroizing::new([0u8; HASH_LEN]); // T(0) = empty (len=0)
     let mut t_prev_len: usize = 0; // T(0) is empty string, not 32 zero bytes
 
@@ -263,23 +267,32 @@ pub fn hkdf_expand(prk: &[u8; 32], info: Option<&[u8]>, length: usize) -> Result
             .map_err(|_e| LatticeArcError::InvalidParameter("HKDF counter overflow".to_string()))?;
         data.push(counter);
 
-        let tag = hmac::sign(&key, &data);
-        let t_i = tag.as_ref();
+        // T(i) is written straight into the zeroizing `t_prev` buffer
+        // (`data` already holds its own copy of T(i-1)). `hmac::sign` would
+        // return an `hmac::Tag`, which is `Copy` and never wiped.
+        let written = hmac::sign_to_buffer(&key, &data, t_prev.as_mut_slice())
+            .map_err(|_e| LatticeArcError::ValidationError {
+                message: "HKDF-Expand: HMAC-SHA256 failed".to_string(),
+            })?
+            .len();
+        if written != HASH_LEN {
+            return Err(LatticeArcError::ValidationError {
+                message: format!(
+                    "HKDF-Expand: HMAC-SHA256 output is {written} bytes, expected {HASH_LEN}"
+                ),
+            });
+        }
+        t_prev_len = HASH_LEN;
 
         // Append T(i) to output (only up to the required length)
         let remaining = length.saturating_sub(output.len());
         let to_copy = remaining.min(HASH_LEN);
-        if let Some(bytes) = t_i.get(..to_copy) {
+        if let Some(bytes) = t_prev.get(..to_copy) {
             output.extend_from_slice(bytes);
         }
-
-        // Zeroize old T(i-1) then copy new value (Zeroizing<[u8;32]> is stack-allocated)
-        t_prev.zeroize();
-        t_prev.copy_from_slice(t_i);
-        t_prev_len = HASH_LEN;
     }
 
-    Ok(HkdfResult { key: Zeroizing::new(output) })
+    Ok(HkdfResult { key: output })
 }
 
 /// Full HKDF: Extract then expand
@@ -392,6 +405,7 @@ use super::get_random_bytes;
 #[expect(clippy::indexing_slicing, reason = "Tests use slice indexing for verification")]
 mod tests {
     use super::*;
+    use zeroize::Zeroize;
 
     // Test vectors from RFC 5869
     #[test]

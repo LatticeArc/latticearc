@@ -50,12 +50,19 @@ impl PortableKey {
         // 1. Serialize the current plaintext KeyData to its own JSON. We
         //    serialize only the KeyData (not the whole PortableKey) so the
         //    ciphertext is self-contained and round-trips cleanly.
-        let plaintext_json = serde_json::to_vec(&self.key_data).map_err(|e| {
+        //    The JSON holds the secret key (base64), so it is written into a
+        //    zeroizing buffer sized exactly by a first counting pass:
+        //    `serde_json::to_vec` would grow its Vec and free the smaller,
+        //    unwiped buffers on every reallocation.
+        let serialize_err = |e: serde_json::Error| {
             CoreError::SerializationError(format!(
                 "Failed to serialize key data for encryption: {e}"
             ))
-        })?;
-        let plaintext = zeroize::Zeroizing::new(plaintext_json);
+        };
+        let mut counter = ByteCounter(0);
+        serde_json::to_writer(&mut counter, &self.key_data).map_err(serialize_err)?;
+        let mut plaintext = zeroize::Zeroizing::new(Vec::with_capacity(counter.0));
+        serde_json::to_writer(&mut *plaintext, &self.key_data).map_err(serialize_err)?;
 
         // 2. Generate a fresh random salt.
         let salt = crate::primitives::rand::csprng::random_bytes(PBKDF2_SALT_LEN);
@@ -401,5 +408,20 @@ impl PortableKey {
         aad.extend_from_slice(&metadata_len_u32.to_be_bytes());
         aad.extend_from_slice(&metadata_bytes);
         Ok(aad)
+    }
+}
+
+/// `io::Write` sink that only counts bytes, used to size the zeroizing
+/// buffer for the secret JSON before serialising into it.
+struct ByteCounter(usize);
+
+impl std::io::Write for ByteCounter {
+    fn write(&mut self, buf: &[u8]) -> std::io::Result<usize> {
+        self.0 = self.0.saturating_add(buf.len());
+        Ok(buf.len())
+    }
+
+    fn flush(&mut self) -> std::io::Result<()> {
+        Ok(())
     }
 }

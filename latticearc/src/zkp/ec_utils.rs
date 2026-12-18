@@ -62,6 +62,18 @@ pub(super) fn sample_nonzero_scalar() -> Scalar {
     }
 }
 
+/// Parse secret scalar bytes (a secret key, a committed value or a blinding
+/// factor) as a secp256k1 scalar.
+///
+/// The bytes are copied into a zeroizing `FieldBytes`, so the only
+/// `FieldBytes` copy left behind is the by-value argument `Scalar::from_repr`
+/// takes. `FieldBytes::from(*secret)` would leave a second, unwiped copy.
+pub(super) fn scalar_from_secret_bytes(bytes: &[u8; 32]) -> Option<Scalar> {
+    let mut repr = zeroize::Zeroizing::new(FieldBytes::default());
+    repr.copy_from_slice(bytes);
+    Scalar::from_repr(*repr).into()
+}
+
 /// Parse a SEC1 compressed secp256k1 point, rejecting the identity.
 ///
 /// secp256k1 has cofactor 1, so small-subgroup attacks aren't a concern

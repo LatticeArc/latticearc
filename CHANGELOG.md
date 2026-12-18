@@ -34,9 +34,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   values were built in a plain local first: the hybrid KEM input keying
   material and shared secret, ML-KEM shared secrets, X25519 secret keys,
   SLH-DSA, ML-DSA and ECDSA P-384 key generation, the Ed25519 secret-key
-  export, the CMAC subkeys, and the ZKP commitment randomness and nonces. This removes those
-  explicit copies; it does not guarantee that the compiler leaves no other
-  copy.
+  export, the CMAC subkeys, and the ZKP commitment randomness and nonces.
+  HKDF, PBKDF2 and SP 800-108 now write each HMAC block straight into a
+  zeroizing buffer instead of an `hmac::Tag`, which is never wiped;
+  AES-GCM encryption wipes its plaintext buffer when sealing fails; the ZKP
+  secret scalars are parsed from zeroizing buffers; and passphrase
+  encryption serialises the secret key JSON into an exactly pre-sized
+  zeroizing buffer, so no reallocation frees an unwiped copy. This removes
+  those explicit copies; it does not guarantee that the compiler leaves no
+  other copy. Two known limits remain: `fips204` and `fips205` take the
+  secret key array by value in `try_from_bytes` and do not wipe it
+  (upstream), and `KeyData::decode_raw` / `decode_composite` return plain
+  buffers by design (the `_zeroized` variants exist for secrets).
 
 ### Changed
 

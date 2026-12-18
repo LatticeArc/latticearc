@@ -269,10 +269,14 @@ pub fn counter_kdf(
         // Output length L in bits (32-bit big-endian)
         hmac_input.extend_from_slice(&l_bits.to_be_bytes());
 
-        // Compute HMAC(KI, input) via aws-lc-rs (FIPS-validated, constant-time)
-        let tag = hmac::sign(&hmac_key, &hmac_input);
-        // result_vec holds the HMAC output which is derived key material.
-        let result_vec: Zeroizing<Vec<u8>> = Zeroizing::new(tag.as_ref().to_vec());
+        // Compute HMAC(KI, input) via aws-lc-rs (FIPS-validated, constant-time).
+        // The block is derived key material, so it is written straight into
+        // a zeroizing buffer; `hmac::sign` would return an `hmac::Tag`, which
+        // is `Copy` and never wiped.
+        let mut result_vec = Zeroizing::new([0u8; HASH_LEN]);
+        hmac::sign_to_buffer(&hmac_key, &hmac_input, result_vec.as_mut_slice()).map_err(|_e| {
+            LatticeArcError::InvalidParameter("SP 800-108 KDF: HMAC failed".to_string())
+        })?;
 
         // Copy to output
         let copy_len = std::cmp::min(HASH_LEN, key_length.saturating_sub(offset));

@@ -613,7 +613,7 @@ impl DlogEqualityProof {
         use zeroize::Zeroizing;
 
         // Parse secret
-        let x: Option<Scalar> = Scalar::from_repr(FieldBytes::from(*secret)).into();
+        let x: Option<Scalar> = ec_utils::scalar_from_secret_bytes(secret);
         let x = Zeroizing::new(x.ok_or(ZkpError::InvalidScalar)?);
 
         // Nonce sampling (rejection sampling, rejects k = 0) lives in
