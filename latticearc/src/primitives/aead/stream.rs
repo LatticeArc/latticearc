@@ -6,6 +6,9 @@
 //! Streaming AEAD: AES-256-GCM-HKDF segments (Tink-derived core) under a
 //! versioned, key- and context-committing LatticeArc header.
 //!
+//! The byte-level specification, sufficient to write an independent reader, is
+//! `docs/ENCRYPTION_FORMATS.md`.
+//!
 //! # Threat model
 //!
 //! The adversary controls every byte the decryptor reads: the header and any
@@ -118,9 +121,10 @@
 //! Segment `i` for `i >= 1` holds plaintext bytes
 //! `first + (i - 1) * pss ..` where `first` is
 //! [`StreamDecryptor::first_plaintext_segment_size`] and `pss` is
-//! [`StreamDecryptor::plaintext_segment_size`]; the matching ciphertext
-//! segment is at byte offset `i * segment_size` of the segment stream (the
-//! 78-byte header is stored separately by the caller). Callers decrypt any
+//! [`StreamDecryptor::plaintext_segment_size`]. If the caller stores the
+//! segments one after another, without the 78-byte header, the matching
+//! ciphertext segment is at byte offset `i * segment_size - 40`: segment 0 is
+//! 40 bytes shorter than the others (see above). Callers decrypt any
 //! segment independently with [`StreamDecryptor::open_segment`], passing
 //! `is_last` for the final one.
 

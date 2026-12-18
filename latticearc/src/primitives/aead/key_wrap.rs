@@ -7,6 +7,9 @@
 //! the KEK and the context (CMT-4), with optional padding to a fixed total
 //! size.
 //!
+//! The byte-level specification, sufficient to write an independent reader, is
+//! `docs/ENCRYPTION_FORMATS.md`.
+//!
 //! # Threat model
 //!
 //! The adversary holds any number of wrapped keys and controls every byte

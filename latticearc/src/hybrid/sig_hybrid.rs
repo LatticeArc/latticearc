@@ -108,6 +108,9 @@
 //! | context | [`sign_with_context`] / [`verify_with_context`] | `ML-DSA.Sign(M, ctx = LABEL-ctx ‖ 0x00 ‖ app_ctx)` | `Ed25519(SHA-512(LABEL-ctx ‖ 0x00 ‖ ‖app_ctx‖ ‖ app_ctx ‖ M))` |
 //! | pre-hashed | [`sign_prehashed`] / [`verify_prehashed`] | `HashML-DSA.Sign(SHA-512(M), ctx = LABEL-ph ‖ 0x00 ‖ app_ctx)` | `Ed25519ph(SHA-512(M), ctx = LABEL-ph ‖ 0x00 ‖ app_ctx)` |
 //!
+//! `‖app_ctx‖` is the context length in one byte. The byte-level specification,
+//! sufficient to write an independent verifier, is `docs/ENCRYPTION_FORMATS.md`.
+//!
 //! The context and pre-hashed modes require a non-empty application context
 //! of at most [`MAX_HYBRID_SIG_CONTEXT_LEN`] bytes. The pre-hashed mode takes
 //! a caller-computed SHA-512 digest, so content of any size can be signed
@@ -748,7 +751,9 @@ fn derive_hybrid_sub_seeds(seed: &[u8; 32]) -> Result<HybridSubSeeds, HybridSign
 /// — and the Ed25519 private key (RFC 8032 §5.1.5). Both legs pass their
 /// pairwise consistency tests before the pair is returned. The determinism
 /// vectors in `tests/src/validation/nist_kat/hybrid_sig_seed_kat.rs` pin the
-/// derivation for all three parameter sets.
+/// derivation for all three parameter sets. It is specified in
+/// `docs/ENCRYPTION_FORMATS.md` and does not change in later releases
+/// (`docs/WIRE_FORMAT.md`, rule 7), so the seed alone may be stored.
 ///
 /// Signing keys only: ML-KEM keygen has no seed entry point in the
 /// FIPS-validated backend, so hybrid KEM keys stay random.

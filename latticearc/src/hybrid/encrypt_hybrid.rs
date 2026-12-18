@@ -16,6 +16,9 @@
 //! - **AES-256-GCM** for authenticated symmetric encryption
 //! - **HKDF-SHA256** for key derivation with domain separation
 //!
+//! The byte-level specification, sufficient to write an independent reader, is
+//! `docs/ENCRYPTION_FORMATS.md`.
+//!
 //! # Security Properties
 //!
 //! - IND-CCA2 security from ML-KEM
