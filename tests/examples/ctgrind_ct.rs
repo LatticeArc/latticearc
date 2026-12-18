@@ -116,9 +116,13 @@ mod harness {
     /// must report it; the workflow fails if it does not, which proves the
     /// client requests above really mark memory.
     pub fn planted_secret_branch() -> u8 {
-        let secret = [0x5Au8; 1];
+        let mut secret = black_box([0x5Au8; 1]);
         mark_secret(&secret);
-        if black_box(secret[0]) == 0x5A { black_box(1) } else { black_box(2) }
+        // Read the byte back through a `&mut` passed through `black_box`, so
+        // the compiler has to load it from the marked memory instead of
+        // reusing the value it stored before the client request.
+        let marked = black_box(&mut secret);
+        if marked[0] == 0x5A { black_box(1) } else { black_box(2) }
     }
 
     pub fn run() {
