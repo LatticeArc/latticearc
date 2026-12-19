@@ -63,3 +63,6 @@ docs/audit/
 .claude/
 **/CLAUDE.md
 .playwright-mcp/
+
+# Python bytecode (scripts/ffi unit tests import the cleanup engine)
+__pycache__/

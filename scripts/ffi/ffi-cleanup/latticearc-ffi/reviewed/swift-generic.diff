@@ -1,0 +1,204 @@
+--- a
++++ b
+@@ -278,6 +278,70 @@
+           var writer = createWriter()
+           write(value, into: &writer)
+           return RustBuffer(bytes: writer)
++    }
++}
++
++// Secret-carrying buffers, as listed in the cleanup policy. A secret return is read straight from the Rust buffer, which is
++// zeroed and freed on every path; a secret field is copied once, into the value handed to the caller, with no scratch
++// array; a secret argument is written into a scratch array reserved at its exact size, so it never grows and leaves an
++// unwiped copy behind, and the scratch is zeroed once Rust holds its own copy.
++fileprivate func uniffiWipeBytes(_ span: UnsafeMutableRawBufferPointer) {
++    guard let base = span.baseAddress, span.count > 0 else { return }
++    _ = memset_s(base, span.count, 0, span.count)
++}
++
++fileprivate func uniffiWipeSecret(_ span: UnsafeMutableRawBufferPointer, _ count: Int) {
++    uniffiWipeBytes(span)
++}
++
++fileprivate func uniffiLiftSecret<C: FfiConverterRustBuffer>(_ converter: C.Type, _ buf: RustBuffer) throws -> C.SwiftType {
++    defer {
++        if let data = buf.data, buf.len > 0 {
++            uniffiWipeSecret(UnsafeMutableRawBufferPointer(start: data, count: Int(buf.len)), Int(buf.len))
++        }
++        buf.deallocate()
++    }
++    var reader = createReader(data: Data(rustBuffer: buf))
++    let value = try converter.read(from: &reader)
++    if hasRemaining(reader) {
++        throw UniffiInternalError.incompleteData
++    }
++    return value
++}
++
++fileprivate func uniffiLowerSecret<C: FfiConverterRustBuffer>(_ converter: C.Type, _ value: C.SwiftType, size: Int) -> RustBuffer {
++    var writer = createWriter()
++    writer.reserveCapacity(size)
++    converter.write(value, into: &writer)
++    defer {
++        writer.withUnsafeMutableBytes { uniffiWipeSecret($0, size) }
++    }
++    return RustBuffer(bytes: writer)
++}
++
++fileprivate func uniffiReadSecretData(from reader: inout (data: Data, offset: Data.Index)) throws -> Data {
++    let len: Int32 = try readInt(&reader)
++    guard len >= 0, reader.data.count - reader.offset >= Int(len) else {
++        throw UniffiInternalError.bufferOverflow
++    }
++    let range = reader.offset..<(reader.offset + Int(len))
++    var value = Data(count: Int(len))
++    value.withUnsafeMutableBytes { target in
++        reader.data.copyBytes(to: target.bindMemory(to: UInt8.self), from: range)
++    }
++    reader.offset = range.upperBound
++    return value
++}
++
++fileprivate struct FfiConverterSecretData: FfiConverterRustBuffer {
++    typealias SwiftType = Data
++
++    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> Data {
++        return try uniffiReadSecretData(from: &buf)
++    }
++
++    public static func write(_ value: Data, into buf: inout [UInt8]) {
++        FfiConverterData.write(value, into: &buf)
+     }
+ }
+ // An error type for FFI errors. These errors occur at the UniFFI level, not
+@@ -908,7 +972,7 @@
+     return try  FfiConverterTypeHybridKemSecretKey_lift(try rustCallWithError(FfiConverterTypeLatticeArcError_lift) {
+         uniffiCallStatus in
+     uniffi_latticearc_ffi_fn_constructor_hybridkemsecretkey_from_parts(
+-        FfiConverterTypeHybridKemSecretKeyParts_lower(parts),uniffiCallStatus
++        uniffiLowerSecret(FfiConverterTypeHybridKemSecretKeyParts.self, parts, size: 4 + (4 + parts.mlKemSecretKey.count) + (4 + parts.mlKemPublicKey.count) + (4 + parts.ecdhSeed.count)),uniffiCallStatus
+     )
+ })
+ }
+@@ -940,7 +1004,7 @@
+      * `Internal` if the ML-KEM key cannot be serialized.
+      */
+ open func exportParts()throws  -> HybridKemSecretKeyParts  {
+-    return try  FfiConverterTypeHybridKemSecretKeyParts_lift(try rustCallWithError(FfiConverterTypeLatticeArcError_lift) {
++    return try  uniffiLiftSecret(FfiConverterTypeHybridKemSecretKeyParts.self, try rustCallWithError(FfiConverterTypeLatticeArcError_lift) {
+         uniffiCallStatus in
+     uniffi_latticearc_ffi_fn_method_hybridkemsecretkey_export_parts(
+             self.uniffiCloneHandle(),uniffiCallStatus
+@@ -1328,7 +1392,7 @@
+     return try  FfiConverterTypeHybridSigningKey_lift(try rustCallWithError(FfiConverterTypeLatticeArcError_lift) {
+         uniffiCallStatus in
+     uniffi_latticearc_ffi_fn_constructor_hybridsigningkey_from_parts(
+-        FfiConverterTypeHybridSigningKeyParts_lower(parts),uniffiCallStatus
++        uniffiLowerSecret(FfiConverterTypeHybridSigningKeyParts.self, parts, size: 4 + (4 + parts.mlDsaPublicKey.count) + (4 + parts.ed25519PublicKey.count) + (4 + parts.mlDsaSecretKey.count) + (4 + parts.ed25519SecretKey.count)),uniffiCallStatus
+     )
+ })
+ }
+@@ -1375,7 +1439,7 @@
+      * `from_seed`; use this only for keys made with `generate`.
+      */
+ open func exportParts() -> HybridSigningKeyParts  {
+-    return try!  FfiConverterTypeHybridSigningKeyParts_lift(try! rustCall() {
++    return try!  uniffiLiftSecret(FfiConverterTypeHybridSigningKeyParts.self, try! rustCall() {
+         uniffiCallStatus in
+     uniffi_latticearc_ffi_fn_method_hybridsigningkey_export_parts(
+             self.uniffiCloneHandle(),uniffiCallStatus
+@@ -2105,7 +2169,7 @@
+     return try!  FfiConverterTypeSecretBytes_lift(try! rustCall() {
+         uniffiCallStatus in
+     uniffi_latticearc_ffi_fn_constructor_secretbytes_import(
+-        FfiConverterData.lower(bytes),uniffiCallStatus
++        uniffiLowerSecret(FfiConverterData.self, bytes, size: 4 + bytes.count),uniffiCallStatus
+     )
+ })
+ }
+@@ -2133,7 +2197,7 @@
+      * Rust; the copy is the caller's responsibility to clear.
+      */
+ open func exportBytes() -> Data  {
+-    return try!  FfiConverterData.lift(try! rustCall() {
++    return try!  uniffiLiftSecret(FfiConverterSecretData.self, try! rustCall() {
+         uniffiCallStatus in
+     uniffi_latticearc_ffi_fn_method_secretbytes_export_bytes(
+             self.uniffiCloneHandle(),uniffiCallStatus
+@@ -2454,7 +2518,7 @@
+      * `StreamExhausted` after the last segment.
+      */
+ open func openNext(segment: Data, isLast: Bool)throws  -> Data  {
+-    return try  FfiConverterData.lift(try rustCallWithError(FfiConverterTypeLatticeArcError_lift) {
++    return try  uniffiLiftSecret(FfiConverterSecretData.self, try rustCallWithError(FfiConverterTypeLatticeArcError_lift) {
+         uniffiCallStatus in
+     uniffi_latticearc_ffi_fn_method_streamdecryptor_open_next(
+             self.uniffiCloneHandle(),
+@@ -2474,7 +2538,7 @@
+      * segment.
+      */
+ open func openSegment(index: UInt32, segment: Data, isLast: Bool)throws  -> Data  {
+-    return try  FfiConverterData.lift(try rustCallWithError(FfiConverterTypeLatticeArcError_lift) {
++    return try  uniffiLiftSecret(FfiConverterSecretData.self, try rustCallWithError(FfiConverterTypeLatticeArcError_lift) {
+         uniffiCallStatus in
+     uniffi_latticearc_ffi_fn_method_streamdecryptor_open_segment(
+             self.uniffiCloneHandle(),
+@@ -2718,7 +2782,7 @@
+         uniffiCallStatus in
+     uniffi_latticearc_ffi_fn_method_streamencryptor_finish(
+             self.uniffiCloneHandle(),
+-        FfiConverterData.lower(lastPlaintext),uniffiCallStatus
++        uniffiLowerSecret(FfiConverterData.self, lastPlaintext, size: 4 + lastPlaintext.count),uniffiCallStatus
+     )
+ })
+ }
+@@ -2790,7 +2854,7 @@
+         uniffiCallStatus in
+     uniffi_latticearc_ffi_fn_method_streamencryptor_seal_segment(
+             self.uniffiCloneHandle(),
+-        FfiConverterData.lower(plaintext),uniffiCallStatus
++        uniffiLowerSecret(FfiConverterData.self, plaintext, size: 4 + plaintext.count),uniffiCallStatus
+     )
+ })
+ }
+@@ -3086,9 +3150,9 @@
+         return
+             try HybridKemSecretKeyParts(
+                 securityLevel: FfiConverterTypeMlKemSecurityLevel.read(from: &buf), 
+-                mlKemSecretKey: FfiConverterData.read(from: &buf), 
++                mlKemSecretKey: uniffiReadSecretData(from: &buf), 
+                 mlKemPublicKey: FfiConverterData.read(from: &buf), 
+-                ecdhSeed: FfiConverterData.read(from: &buf)
++                ecdhSeed: uniffiReadSecretData(from: &buf)
+         )
+     }
+ 
+@@ -3192,8 +3256,8 @@
+                 parameterSet: FfiConverterTypeMlDsaParameterSet.read(from: &buf), 
+                 mlDsaPublicKey: FfiConverterData.read(from: &buf), 
+                 ed25519PublicKey: FfiConverterData.read(from: &buf), 
+-                mlDsaSecretKey: FfiConverterData.read(from: &buf), 
+-                ed25519SecretKey: FfiConverterData.read(from: &buf)
++                mlDsaSecretKey: uniffiReadSecretData(from: &buf), 
++                ed25519SecretKey: uniffiReadSecretData(from: &buf)
+         )
+     }
+ 
+@@ -4064,7 +4128,7 @@
+  * wrong key, wrong `aad` or tampered bytes.
+  */
+ public func decryptHybrid(secretKey: HybridKemSecretKey, ciphertext: Data, aad: Data?)throws  -> Data  {
+-    return try  FfiConverterData.lift(try rustCallWithError(FfiConverterTypeLatticeArcError_lift) {
++    return try  uniffiLiftSecret(FfiConverterSecretData.self, try rustCallWithError(FfiConverterTypeLatticeArcError_lift) {
+         uniffiCallStatus in
+     uniffi_latticearc_ffi_fn_func_decrypt_hybrid(
+         FfiConverterTypeHybridKemSecretKey_lower(secretKey),
+@@ -4104,7 +4168,7 @@
+         uniffiCallStatus in
+     uniffi_latticearc_ffi_fn_func_encrypt_hybrid(
+         FfiConverterTypeHybridKemPublicKey_lower(publicKey),
+-        FfiConverterData.lower(plaintext),
++        uniffiLowerSecret(FfiConverterData.self, plaintext, size: 4 + plaintext.count),
+         FfiConverterOptionData.lower(aad),uniffiCallStatus
+     )
+ })

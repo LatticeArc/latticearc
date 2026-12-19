@@ -1,0 +1,86 @@
+--- a
++++ b
+@@ -224,6 +224,29 @@
+ public interface FfiConverterRustBuffer<KotlinType>: FfiConverter<KotlinType, RustBuffer.ByValue> {
+     override fun lift(value: RustBuffer.ByValue) = liftFromRustBuffer(value)
+     override fun lower(value: KotlinType) = lowerIntoRustBuffer(value)
++}
++
++// Secret-carrying buffers, as listed in the cleanup policy: a secret return is zeroed in Rust memory before it is freed, on
++// every path. A secret argument needs no foreign cleanup: it is written straight into the Rust-owned buffer.
++internal fun uniffiWipeSecret(buffer: Pointer, count: Long) {
++    buffer.setMemory(0, count, 0.toByte())
++}
++
++internal fun <T> uniffiLiftSecret(converter: FfiConverterRustBuffer<T>, rbuf: RustBuffer.ByValue): T {
++    try {
++        val byteBuf = rbuf.asByteBuffer()!!
++        val item = converter.read(byteBuf)
++        if (byteBuf.hasRemaining()) {
++            throw RuntimeException("junk remaining in buffer after lifting, something is very wrong!!")
++        }
++        return item
++    } finally {
++        val data = rbuf.data
++        if (data != null && rbuf.len > 0) {
++            uniffiWipeSecret(data, rbuf.len)
++        }
++        RustBuffer.free(rbuf)
++    }
+ }
+ // A handful of classes and functions to support the generated data structures.
+ // This would be a good candidate for isolating in its own ffi-support lib.
+@@ -2354,7 +2377,7 @@
+      * `Internal` if the ML-KEM key cannot be serialized.
+      */
+     @Throws(LatticeArcException::class)override fun `exportParts`(): HybridKemSecretKeyParts {
+-            return FfiConverterTypeHybridKemSecretKeyParts.lift(
++            return uniffiLiftSecret(FfiConverterTypeHybridKemSecretKeyParts,
+     callWithHandle {
+     uniffiRustCallWithError(LatticeArcException) { _status ->
+     UniffiLib.uniffi_latticearc_ffi_fn_method_hybridkemsecretkey_export_parts(
+@@ -3080,7 +3103,7 @@
+      * Explicitly exports every component. Prefer storing the seed given to
+      * `from_seed`; use this only for keys made with `generate`.
+      */override fun `exportParts`(): HybridSigningKeyParts {
+-            return FfiConverterTypeHybridSigningKeyParts.lift(
++            return uniffiLiftSecret(FfiConverterTypeHybridSigningKeyParts,
+     callWithHandle {
+     uniffiRustCall() { _status ->
+     UniffiLib.uniffi_latticearc_ffi_fn_method_hybridsigningkey_export_parts(
+@@ -4360,7 +4383,7 @@
+      * Copies the secret out. This is the only way secret material leaves
+      * Rust; the copy is the caller's responsibility to clear.
+      */override fun `exportBytes`(): kotlin.ByteArray {
+-            return FfiConverterByteArray.lift(
++            return uniffiLiftSecret(FfiConverterByteArray,
+     callWithHandle {
+     uniffiRustCall() { _status ->
+     UniffiLib.uniffi_latticearc_ffi_fn_method_secretbytes_export_bytes(
+@@ -4868,7 +4891,7 @@
+      * `StreamExhausted` after the last segment.
+      */
+     @Throws(LatticeArcException::class)override fun `openNext`(`segment`: kotlin.ByteArray, `isLast`: kotlin.Boolean): kotlin.ByteArray {
+-            return FfiConverterByteArray.lift(
++            return uniffiLiftSecret(FfiConverterByteArray,
+     callWithHandle {
+     uniffiRustCallWithError(LatticeArcException) { _status ->
+     UniffiLib.uniffi_latticearc_ffi_fn_method_streamdecryptor_open_next(
+@@ -4893,7 +4916,7 @@
+      * segment.
+      */
+     @Throws(LatticeArcException::class)override fun `openSegment`(`index`: kotlin.UInt, `segment`: kotlin.ByteArray, `isLast`: kotlin.Boolean): kotlin.ByteArray {
+-            return FfiConverterByteArray.lift(
++            return uniffiLiftSecret(FfiConverterByteArray,
+     callWithHandle {
+     uniffiRustCallWithError(LatticeArcException) { _status ->
+     UniffiLib.uniffi_latticearc_ffi_fn_method_streamdecryptor_open_segment(
+@@ -6569,7 +6592,7 @@
+          * wrong key, wrong `aad` or tampered bytes.
+          */
+     @Throws(LatticeArcException::class) fun `decryptHybrid`(`secretKey`: HybridKemSecretKey, `ciphertext`: kotlin.ByteArray, `aad`: kotlin.ByteArray?): kotlin.ByteArray {
+-            return FfiConverterByteArray.lift(
++            return uniffiLiftSecret(FfiConverterByteArray,
+     uniffiRustCallWithError(LatticeArcException) { _status ->
+     UniffiLib.uniffi_latticearc_ffi_fn_func_decrypt_hybrid(
+     

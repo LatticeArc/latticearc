@@ -1,0 +1,264 @@
+{
+  "swift": [],
+  "kotlin": [],
+  "exports": {
+    "swift": [
+      {
+        "symbol": "uniffi_ffi_cleanup_fixture_fn_constructor_secret_from_bytes",
+        "name": "fromBytes",
+        "args": [
+          [
+            "bytes",
+            "Data"
+          ]
+        ],
+        "ret": "Secret",
+        "secret_args": [
+          "bytes"
+        ],
+        "public_args": [],
+        "secret_return": false,
+        "treatments": {
+          "swift:secret_arg_lower": [
+            "swift-arg-constructor_secret_from_bytes-bytes"
+          ]
+        }
+      },
+      {
+        "symbol": "uniffi_ffi_cleanup_fixture_fn_method_secret_reveal",
+        "name": "reveal",
+        "args": [],
+        "ret": "Data",
+        "secret_args": [],
+        "public_args": [],
+        "secret_return": true,
+        "treatments": {
+          "swift:secret_return_lift": [
+            "swift-return-method_secret_reveal"
+          ]
+        }
+      },
+      {
+        "symbol": "uniffi_ffi_cleanup_fixture_fn_method_secret_size",
+        "name": "size",
+        "args": [],
+        "ret": "UInt32",
+        "secret_args": [],
+        "public_args": [],
+        "secret_return": false,
+        "treatments": {}
+      },
+      {
+        "symbol": "uniffi_ffi_cleanup_fixture_fn_func_checksum",
+        "name": "checksum",
+        "args": [
+          [
+            "data",
+            "Data"
+          ]
+        ],
+        "ret": "Data",
+        "secret_args": [],
+        "public_args": [
+          "data"
+        ],
+        "secret_return": false,
+        "treatments": {}
+      },
+      {
+        "symbol": "uniffi_ffi_cleanup_fixture_fn_func_join",
+        "name": "join",
+        "args": [
+          [
+            "parts",
+            "KeyParts"
+          ]
+        ],
+        "ret": "Secret",
+        "secret_args": [
+          "parts"
+        ],
+        "public_args": [],
+        "secret_return": false,
+        "treatments": {
+          "swift:secret_arg_lower": [
+            "swift-arg-func_join-parts"
+          ]
+        }
+      },
+      {
+        "symbol": "uniffi_ffi_cleanup_fixture_fn_func_split",
+        "name": "split",
+        "args": [
+          [
+            "secret",
+            "Secret"
+          ]
+        ],
+        "ret": "KeyParts",
+        "secret_args": [],
+        "public_args": [],
+        "secret_return": true,
+        "treatments": {
+          "swift:secret_return_lift": [
+            "swift-return-func_split"
+          ]
+        }
+      }
+    ],
+    "kotlin": [
+      {
+        "symbol": "uniffi_ffi_cleanup_fixture_fn_method_secret_reveal",
+        "name": "reveal",
+        "args": [],
+        "ret": "kotlin.ByteArray",
+        "secret_args": [],
+        "public_args": [],
+        "secret_return": true,
+        "treatments": {
+          "kotlin:secret_return_lift": [
+            "kotlin-return-method_secret_reveal"
+          ]
+        }
+      },
+      {
+        "symbol": "uniffi_ffi_cleanup_fixture_fn_method_secret_size",
+        "name": "size",
+        "args": [],
+        "ret": "kotlin.UInt",
+        "secret_args": [],
+        "public_args": [],
+        "secret_return": false,
+        "treatments": {}
+      },
+      {
+        "symbol": "uniffi_ffi_cleanup_fixture_fn_constructor_secret_from_bytes",
+        "name": "fromBytes",
+        "args": [
+          [
+            "bytes",
+            "kotlin.ByteArray"
+          ]
+        ],
+        "ret": "Secret",
+        "secret_args": [
+          "bytes"
+        ],
+        "public_args": [],
+        "secret_return": false,
+        "treatments": {}
+      },
+      {
+        "symbol": "uniffi_ffi_cleanup_fixture_fn_func_checksum",
+        "name": "checksum",
+        "args": [
+          [
+            "data",
+            "kotlin.ByteArray"
+          ]
+        ],
+        "ret": "kotlin.ByteArray",
+        "secret_args": [],
+        "public_args": [
+          "data"
+        ],
+        "secret_return": false,
+        "treatments": {}
+      },
+      {
+        "symbol": "uniffi_ffi_cleanup_fixture_fn_func_join",
+        "name": "join",
+        "args": [
+          [
+            "parts",
+            "KeyParts"
+          ]
+        ],
+        "ret": "Secret",
+        "secret_args": [
+          "parts"
+        ],
+        "public_args": [],
+        "secret_return": false,
+        "treatments": {}
+      },
+      {
+        "symbol": "uniffi_ffi_cleanup_fixture_fn_func_split",
+        "name": "split",
+        "args": [
+          [
+            "secret",
+            "Secret"
+          ]
+        ],
+        "ret": "KeyParts",
+        "secret_args": [],
+        "public_args": [],
+        "secret_return": true,
+        "treatments": {
+          "kotlin:secret_return_lift": [
+            "kotlin-return-func_split"
+          ]
+        }
+      }
+    ]
+  },
+  "records": {
+    "swift": [
+      {
+        "name": "KeyParts",
+        "fields": [
+          [
+            "label",
+            "String"
+          ],
+          [
+            "publicKey",
+            "Data"
+          ],
+          [
+            "secretKey",
+            "Data"
+          ]
+        ],
+        "secret_fields": [
+          "secretKey"
+        ],
+        "public_fields": [
+          "publicKey"
+        ],
+        "treatments": {
+          "swift:secret_field_read": [
+            "swift-read-KeyParts"
+          ]
+        }
+      }
+    ],
+    "kotlin": [
+      {
+        "name": "KeyParts",
+        "fields": [
+          [
+            "label",
+            "kotlin.String"
+          ],
+          [
+            "publicKey",
+            "kotlin.ByteArray"
+          ],
+          [
+            "secretKey",
+            "kotlin.ByteArray"
+          ]
+        ],
+        "secret_fields": [
+          "secretKey"
+        ],
+        "public_fields": [
+          "publicKey"
+        ],
+        "treatments": {}
+      }
+    ]
+  }
+}

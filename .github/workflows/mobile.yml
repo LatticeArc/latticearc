@@ -465,6 +465,51 @@ jobs:
       run: scripts/ffi/run-kotlin-sample.sh
 
   # ===========================================================================
+  # Native cleanup of the generated bindings
+  # ===========================================================================
+  # scripts/ffi/ffi_cleanup.py turns the generated Swift and Kotlin into the
+  # reviewed cleanup (wipes of the secret buffers the policy lists) and refuses
+  # any output that is not exactly that. This job runs its tests, proves the
+  # synthetic fixture is still what UniFFI generates, and gates both Kotlin
+  # flavours; the sample jobs above gate the shipped outputs again and show
+  # that each listed wipe fires.
+  ffi-native-cleanup:
+    name: FFI native cleanup gate
+    runs-on: ubuntu-24.04
+    needs: changes
+    if: github.event_name != 'pull_request' || needs.changes.outputs.code == 'true'
+    timeout-minutes: 45
+    steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+    - name: Install Rust 1.100
+      uses: dtolnay/rust-toolchain@4be9e76fd7c4901c61fb841f559994984270fce7 # stable
+      with:
+        toolchain: '1.100'
+
+    - name: Cache Cargo registry
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      continue-on-error: true
+      with:
+        path: |
+          ~/.cargo/registry
+          ~/.cargo/git
+          target
+        key: ${{ runner.os }}-mobile-ffi-cleanup-cargo-${{ hashFiles('**/Cargo.lock') }}
+
+    - name: Engine tests
+      run: python3 -I -m unittest discover -s scripts/ffi/tests -p 'test_*.py' -v
+
+    - name: The fixture bindings are what UniFFI generates
+      run: scripts/ffi/tests/fixture/regenerate.sh --check
+
+    - name: Gate the generated bindings (JVM and Android Kotlin flavours)
+      run: |
+        set -euo pipefail
+        scripts/ffi/generate-bindings.sh target/ffi/bindings
+        scripts/ffi/generate-bindings.sh --android target/ffi/bindings-android
+
+  # ===========================================================================
   # Aggregate gate
   # ===========================================================================
   # Mirrors ci.yml's `status-check`: one check name to mark as required in
@@ -473,7 +518,7 @@ jobs:
   mobile-status:
     name: Mobile Status
     runs-on: ubuntu-24.04
-    needs: [changes, ios-build, ios-simulator-test, android-build, android-emulator-test, ffi-swift-sample, ffi-kotlin-sample]
+    needs: [changes, ios-build, ios-simulator-test, android-build, android-emulator-test, ffi-swift-sample, ffi-kotlin-sample, ffi-native-cleanup]
     if: always()
     steps:
     - name: Check all job statuses
@@ -486,7 +531,8 @@ jobs:
           "android-build=${{ needs.android-build.result }}" \
           "android-emulator-test=${{ needs.android-emulator-test.result }}" \
           "ffi-swift-sample=${{ needs.ffi-swift-sample.result }}" \
-          "ffi-kotlin-sample=${{ needs.ffi-kotlin-sample.result }}"; do
+          "ffi-kotlin-sample=${{ needs.ffi-kotlin-sample.result }}" \
+          "ffi-native-cleanup=${{ needs.ffi-native-cleanup.result }}"; do
           job="${pair%%=*}"
           result="${pair#*=}"
           echo "$job: $result"

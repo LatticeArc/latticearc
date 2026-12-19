@@ -6,6 +6,10 @@
 #
 # OUT_DIR defaults to target/ffi/bindings. `--android` selects the Android
 # flavour of the Kotlin bindings (see scripts/ffi/uniffi-android.toml).
+#
+# The generator output goes to OUT_DIR/raw. OUT_DIR/swift and OUT_DIR/kotlin
+# receive the reviewed native cleanup (scripts/ffi/ffi-cleanup/README.md); the
+# build stops if the output differs from the reviewed diffs.
 
 source "$(dirname "${BASH_SOURCE[0]}")/common.sh"
 

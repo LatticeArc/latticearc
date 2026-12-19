@@ -50,7 +50,13 @@ host_lib="$(ffi_host_cdylib)"
 ffi_bindgen_swift --headers --modulemap \
     --module-name "$FFI_SWIFT_FFI_MODULE" --modulemap-filename module.modulemap \
     "$host_lib" "$out/headers"
-ffi_bindgen_swift --swift-sources "$host_lib" "$out/swift"
+raw="$FFI_OUT/xcframework-raw"
+rm -rf "$raw"
+mkdir -p "$raw/swift"
+ffi_bindgen_swift --swift-sources "$host_lib" "$raw/swift"
+# The shipped source is the reviewed cleanup; the build stops if the engine refuses.
+ffi_cleanup swift-xcframework "$raw/swift/$FFI_SWIFT_SOURCE" "$out/swift/$FFI_SWIFT_SOURCE" \
+    "$FFI_OUT/receipts/swift-xcframework.json"
 
 args=()
 for t in "${targets[@]}"; do

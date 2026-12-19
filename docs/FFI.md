@@ -111,8 +111,9 @@ All scripts build the host `cdylib` first and generate the bindings from it;
 so no separate UniFFI install is needed.
 
 ```bash
-# Bindings only (target/ffi/bindings/{swift,kotlin}); --android for the
-# Android flavour of the Kotlin sources
+# Bindings only (target/ffi/bindings/{swift,kotlin}, with the reviewed native
+# cleanup applied; generator output in target/ffi/bindings/raw); --android for
+# the Android flavour of the Kotlin sources
 scripts/ffi/generate-bindings.sh [--android] [OUT_DIR]
 
 # Run the samples against the host library
@@ -209,8 +210,12 @@ a stale binding fails at load time rather than at the call.
 - The boundary adds no cryptography: every call forwards to the audited
   `latticearc` function with the same arguments.
 - Copies made by the foreign runtime (`Data`, `ByteArray`) are outside Rust's
-  zeroization. The surface keeps those copies to public values and to the
-  explicit `export*` results, which the caller owns.
+  zeroization. Secret bytes cross the boundary only through `SecretBytes.import`,
+  the `*SecretKeyParts` / `*SigningKeyParts` records, stream and hybrid plaintext,
+  and the `export*` and decryption results; the caller owns the values on its side.
+  The generated bindings wipe the native buffers listed in
+  [the latticearc-ffi README](../latticearc-ffi/README.md#native-buffer-cleanup)
+  after use, and that section lists the copies that are not wiped.
 - Panics are compile-time excluded from the hand-written FFI source by the
   workspace lints and run-time excluded by the fuzz target; the release
   profile's `panic = "abort"` is the backstop.

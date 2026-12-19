@@ -1,0 +1,50 @@
+--- a
++++ b
+@@ -224,6 +224,29 @@
+ public interface FfiConverterRustBuffer<KotlinType>: FfiConverter<KotlinType, RustBuffer.ByValue> {
+     override fun lift(value: RustBuffer.ByValue) = liftFromRustBuffer(value)
+     override fun lower(value: KotlinType) = lowerIntoRustBuffer(value)
++}
++
++// Secret-carrying buffers, as listed in the cleanup policy: a secret return is zeroed in Rust memory before it is freed, on
++// every path. A secret argument needs no foreign cleanup: it is written straight into the Rust-owned buffer.
++internal fun uniffiWipeSecret(buffer: Pointer, count: Long) {
++    buffer.setMemory(0, count, 0.toByte())
++}
++
++internal fun <T> uniffiLiftSecret(converter: FfiConverterRustBuffer<T>, rbuf: RustBuffer.ByValue): T {
++    try {
++        val byteBuf = rbuf.asByteBuffer()!!
++        val item = converter.read(byteBuf)
++        if (byteBuf.hasRemaining()) {
++            throw RuntimeException("junk remaining in buffer after lifting, something is very wrong!!")
++        }
++        return item
++    } finally {
++        val data = rbuf.data
++        if (data != null && rbuf.len > 0) {
++            uniffiWipeSecret(data, rbuf.len)
++        }
++        RustBuffer.free(rbuf)
++    }
+ }
+ // A handful of classes and functions to support the generated data structures.
+ // This would be a good candidate for isolating in its own ffi-support lib.
+@@ -1402,7 +1425,7 @@
+     /**
+      * Hands the secret bytes back.
+      */override fun `reveal`(): kotlin.ByteArray {
+-            return FfiConverterByteArray.lift(
++            return uniffiLiftSecret(FfiConverterByteArray,
+     callWithHandle {
+     uniffiRustCall() { _status ->
+     UniffiLib.uniffi_ffi_cleanup_fixture_fn_method_secret_reveal(
+@@ -1557,7 +1580,7 @@
+         /**
+          * Splits a secret into parts.
+          */ fun `split`(`secret`: Secret): KeyParts {
+-            return FfiConverterTypeKeyParts.lift(
++            return uniffiLiftSecret(FfiConverterTypeKeyParts,
+     uniffiRustCall() { _status ->
+     UniffiLib.uniffi_ffi_cleanup_fixture_fn_func_split(
+     

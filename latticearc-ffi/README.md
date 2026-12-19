@@ -26,4 +26,52 @@ scripts/ffi/build-xcframework.sh                                    # Xcode
 ANDROID_NDK_HOME=... scripts/ffi/build-android.sh                   # NDK
 ```
 
+## Native buffer cleanup
+
+The shipped Swift and Kotlin files are the UniFFI output plus a reviewed set of
+edits applied by `scripts/ffi/ffi_cleanup.py`. The policy is in
+`scripts/ffi/ffi-cleanup/latticearc-ffi/` and the engine is described in
+`scripts/ffi/ffi-cleanup/README.md`. The build refuses output that differs from the
+reviewed diffs. The bindings wipe the listed buffers after use. They do not claim
+that no copy of a secret can remain.
+
+Secret values here are the bytes passed to `SecretBytes.import`, the
+`HybridKemSecretKeyParts` and `HybridSigningKeyParts` records, plaintext passed to
+`StreamEncryptor.sealSegment`, `StreamEncryptor.finish` and `encryptHybrid`, and the
+results of `exportBytes`, `exportParts`, `openSegment`, `openNext` and
+`decryptHybrid`.
+
+What is wiped:
+
+- **Returned secrets (Swift and Kotlin).** The bindings copy the value out of the
+  Rust-allocated return buffer, then zero that buffer before `rustbuffer_free`. This
+  happens on the success path and when reading throws. Swift reads secret fields and
+  byte values straight into the result, with no intermediate scratch array.
+- **Secret arguments (Swift).** The bindings serialise the value into a scratch
+  array sized exactly for it, so it never reallocates. They copy it into the
+  Rust-allocated argument buffer and zero the scratch array afterwards.
+- **Secret arguments (Kotlin).** No foreign copy exists to wipe: the bindings write
+  straight into the Rust-allocated argument buffer.
+- **In Rust.** Every function and constructor that receives secret bytes takes
+  ownership of them in a zeroizing container before anything can fail. They are
+  wiped on every return path, success or error.
+
+`scripts/ffi/run-swift-sample.sh` and `run-kotlin-sample.sh` build an observer
+variant of the bindings. They call every secret entry point and fail unless each
+listed wipe ran over the full buffer and left it reading as zero.
+
+What is not wiped:
+
+- **Your own values.** The bindings do not wipe the `Data` or `ByteArray` you pass
+  in or get back. Wipe it yourself when you are done with it.
+- **UniFFI's Rust-side copies.** `uniffi_core` 0.33 copies each argument out of its
+  buffer when it lifts an argument or a record, and frees that buffer without
+  zeroing it. When it lowers a return value, it serialises into a growing `Vec`.
+  Earlier allocations from that growth, and the plain `Vec<u8>` that the export
+  returns, are freed without zeroing. The final return buffer is the one the foreign
+  side zeroes, as described above.
+- **Runtime and OS copies.** This includes Swift copy-on-write, the Kotlin and JVM
+  garbage collector, JNA, registers, swap, core dumps and hibernation images. Use
+  the memory-lock status and platform controls where these matter.
+
 License: Apache-2.0, like the rest of the workspace. UniFFI itself is MPL-2.0.

@@ -1,0 +1,2922 @@
+{
+  "swift": [],
+  "kotlin": [],
+  "exports": {
+    "swift": [
+      {
+        "symbol": "uniffi_latticearc_ffi_fn_constructor_hybridkempublickey_from_wire",
+        "name": "fromWire",
+        "args": [
+          [
+            "bytes",
+            "Data"
+          ]
+        ],
+        "ret": "HybridKemPublicKey",
+        "secret_args": [],
+        "public_args": [
+          "bytes"
+        ],
+        "secret_return": false,
+        "treatments": {}
+      },
+      {
+        "symbol": "uniffi_latticearc_ffi_fn_constructor_hybridkempublickey_from_wire_expecting",
+        "name": "fromWireExpecting",
+        "args": [
+          [
+            "bytes",
+            "Data"
+          ],
+          [
+            "level",
+            "MlKemSecurityLevel"
+          ]
+        ],
+        "ret": "HybridKemPublicKey",
+        "secret_args": [],
+        "public_args": [
+          "bytes"
+        ],
+        "secret_return": false,
+        "treatments": {}
+      },
+      {
+        "symbol": "uniffi_latticearc_ffi_fn_method_hybridkempublickey_security_level",
+        "name": "securityLevel",
+        "args": [],
+        "ret": "MlKemSecurityLevel",
+        "secret_args": [],
+        "public_args": [],
+        "secret_return": false,
+        "treatments": {}
+      },
+      {
+        "symbol": "uniffi_latticearc_ffi_fn_method_hybridkempublickey_to_wire",
+        "name": "toWire",
+        "args": [],
+        "ret": "Data",
+        "secret_args": [],
+        "public_args": [],
+        "secret_return": false,
+        "treatments": {}
+      },
+      {
+        "symbol": "uniffi_latticearc_ffi_fn_constructor_hybridkemsecretkey_from_parts",
+        "name": "fromParts",
+        "args": [
+          [
+            "parts",
+            "HybridKemSecretKeyParts"
+          ]
+        ],
+        "ret": "HybridKemSecretKey",
+        "secret_args": [
+          "parts"
+        ],
+        "public_args": [],
+        "secret_return": false,
+        "treatments": {
+          "swift:secret_arg_lower": [
+            "swift-arg-constructor_hybridkemsecretkey_from_parts-parts"
+          ]
+        }
+      },
+      {
+        "symbol": "uniffi_latticearc_ffi_fn_constructor_hybridkemsecretkey_generate",
+        "name": "generate",
+        "args": [
+          [
+            "level",
+            "MlKemSecurityLevel"
+          ]
+        ],
+        "ret": "HybridKemSecretKey",
+        "secret_args": [],
+        "public_args": [],
+        "secret_return": false,
+        "treatments": {}
+      },
+      {
+        "symbol": "uniffi_latticearc_ffi_fn_method_hybridkemsecretkey_export_parts",
+        "name": "exportParts",
+        "args": [],
+        "ret": "HybridKemSecretKeyParts",
+        "secret_args": [],
+        "public_args": [],
+        "secret_return": true,
+        "treatments": {
+          "swift:secret_return_lift": [
+            "swift-return-method_hybridkemsecretkey_export_parts"
+          ]
+        }
+      },
+      {
+        "symbol": "uniffi_latticearc_ffi_fn_method_hybridkemsecretkey_public_key",
+        "name": "publicKey",
+        "args": [],
+        "ret": "HybridKemPublicKey",
+        "secret_args": [],
+        "public_args": [],
+        "secret_return": false,
+        "treatments": {}
+      },
+      {
+        "symbol": "uniffi_latticearc_ffi_fn_method_hybridkemsecretkey_security_level",
+        "name": "securityLevel",
+        "args": [],
+        "ret": "MlKemSecurityLevel",
+        "secret_args": [],
+        "public_args": [],
+        "secret_return": false,
+        "treatments": {}
+      },
+      {
+        "symbol": "uniffi_latticearc_ffi_fn_constructor_hybridsigpublickey_from_wire",
+        "name": "fromWire",
+        "args": [
+          [
+            "bytes",
+            "Data"
+          ]
+        ],
+        "ret": "HybridSigPublicKey",
+        "secret_args": [],
+        "public_args": [
+          "bytes"
+        ],
+        "secret_return": false,
+        "treatments": {}
+      },
+      {
+        "symbol": "uniffi_latticearc_ffi_fn_constructor_hybridsigpublickey_from_wire_expecting",
+        "name": "fromWireExpecting",
+        "args": [
+          [
+            "bytes",
+            "Data"
+          ],
+          [
+            "parameterSet",
+            "MlDsaParameterSet"
+          ]
+        ],
+        "ret": "HybridSigPublicKey",
+        "secret_args": [],
+        "public_args": [
+          "bytes"
+        ],
+        "secret_return": false,
+        "treatments": {}
+      },
+      {
+        "symbol": "uniffi_latticearc_ffi_fn_method_hybridsigpublickey_parameter_set",
+        "name": "parameterSet",
+        "args": [],
+        "ret": "MlDsaParameterSet",
+        "secret_args": [],
+        "public_args": [],
+        "secret_return": false,
+        "treatments": {}
+      },
+      {
+        "symbol": "uniffi_latticearc_ffi_fn_method_hybridsigpublickey_to_wire",
+        "name": "toWire",
+        "args": [],
+        "ret": "Data",
+        "secret_args": [],
+        "public_args": [],
+        "secret_return": false,
+        "treatments": {}
+      },
+      {
+        "symbol": "uniffi_latticearc_ffi_fn_constructor_hybridsigningkey_from_parts",
+        "name": "fromParts",
+        "args": [
+          [
+            "parts",
+            "HybridSigningKeyParts"
+          ]
+        ],
+        "ret": "HybridSigningKey",
+        "secret_args": [
+          "parts"
+        ],
+        "public_args": [],
+        "secret_return": false,
+        "treatments": {
+          "swift:secret_arg_lower": [
+            "swift-arg-constructor_hybridsigningkey_from_parts-parts"
+          ]
+        }
+      },
+      {
+        "symbol": "uniffi_latticearc_ffi_fn_constructor_hybridsigningkey_from_seed",
+        "name": "fromSeed",
+        "args": [
+          [
+            "seed",
+            "SecretBytes"
+          ],
+          [
+            "parameterSet",
+            "MlDsaParameterSet"
+          ]
+        ],
+        "ret": "HybridSigningKey",
+        "secret_args": [],
+        "public_args": [],
+        "secret_return": false,
+        "treatments": {}
+      },
+      {
+        "symbol": "uniffi_latticearc_ffi_fn_constructor_hybridsigningkey_generate",
+        "name": "generate",
+        "args": [
+          [
+            "parameterSet",
+            "MlDsaParameterSet"
+          ]
+        ],
+        "ret": "HybridSigningKey",
+        "secret_args": [],
+        "public_args": [],
+        "secret_return": false,
+        "treatments": {}
+      },
+      {
+        "symbol": "uniffi_latticearc_ffi_fn_method_hybridsigningkey_export_parts",
+        "name": "exportParts",
+        "args": [],
+        "ret": "HybridSigningKeyParts",
+        "secret_args": [],
+        "public_args": [],
+        "secret_return": true,
+        "treatments": {
+          "swift:secret_return_lift": [
+            "swift-return-method_hybridsigningkey_export_parts"
+          ]
+        }
+      },
+      {
+        "symbol": "uniffi_latticearc_ffi_fn_method_hybridsigningkey_parameter_set",
+        "name": "parameterSet",
+        "args": [],
+        "ret": "MlDsaParameterSet",
+        "secret_args": [],
+        "public_args": [],
+        "secret_return": false,
+        "treatments": {}
+      },
+      {
+        "symbol": "uniffi_latticearc_ffi_fn_method_hybridsigningkey_public_key",
+        "name": "publicKey",
+        "args": [],
+        "ret": "HybridSigPublicKey",
+        "secret_args": [],
+        "public_args": [],
+        "secret_return": false,
+        "treatments": {}
+      },
+      {
+        "symbol": "uniffi_latticearc_ffi_fn_method_hybridsigningkey_sign",
+        "name": "sign",
+        "args": [
+          [
+            "message",
+            "Data"
+          ],
+          [
+            "context",
+            "Data"
+          ]
+        ],
+        "ret": "Data",
+        "secret_args": [],
+        "public_args": [
+          "message",
+          "context"
+        ],
+        "secret_return": false,
+        "treatments": {}
+      },
+      {
+        "symbol": "uniffi_latticearc_ffi_fn_method_hybridsigningkey_sign_prehashed",
+        "name": "signPrehashed",
+        "args": [
+          [
+            "digest",
+            "Data"
+          ],
+          [
+            "context",
+            "Data"
+          ]
+        ],
+        "ret": "Data",
+        "secret_args": [],
+        "public_args": [
+          "digest",
+          "context"
+        ],
+        "secret_return": false,
+        "treatments": {}
+      },
+      {
+        "symbol": "uniffi_latticearc_ffi_fn_constructor_mldsapublickey_from_bytes",
+        "name": "fromBytes",
+        "args": [
+          [
+            "bytes",
+            "Data"
+          ],
+          [
+            "parameterSet",
+            "MlDsaParameterSet"
+          ]
+        ],
+        "ret": "MlDsaPublicKey",
+        "secret_args": [],
+        "public_args": [
+          "bytes"
+        ],
+        "secret_return": false,
+        "treatments": {}
+      },
+      {
+        "symbol": "uniffi_latticearc_ffi_fn_method_mldsapublickey_parameter_set",
+        "name": "parameterSet",
+        "args": [],
+        "ret": "MlDsaParameterSet",
+        "secret_args": [],
+        "public_args": [],
+        "secret_return": false,
+        "treatments": {}
+      },
+      {
+        "symbol": "uniffi_latticearc_ffi_fn_method_mldsapublickey_to_bytes",
+        "name": "toBytes",
+        "args": [],
+        "ret": "Data",
+        "secret_args": [],
+        "public_args": [],
+        "secret_return": false,
+        "treatments": {}
+      },
+      {
+        "symbol": "uniffi_latticearc_ffi_fn_method_mldsapublickey_verify",
+        "name": "verify",
+        "args": [
+          [
+            "message",
+            "Data"
+          ],
+          [
+            "signature",
+            "Data"
+          ],
+          [
+            "context",
+            "Data"
+          ]
+        ],
+        "ret": "Bool",
+        "secret_args": [],
+        "public_args": [
+          "message",
+          "signature",
+          "context"
+        ],
+        "secret_return": false,
+        "treatments": {}
+      },
+      {
+        "symbol": "uniffi_latticearc_ffi_fn_method_mldsapublickey_verify_prehashed",
+        "name": "verifyPrehashed",
+        "args": [
+          [
+            "digest",
+            "Data"
+          ],
+          [
+            "hash",
+            "PrehashAlgorithm"
+          ],
+          [
+            "signature",
+            "Data"
+          ],
+          [
+            "context",
+            "Data"
+          ]
+        ],
+        "ret": "Bool",
+        "secret_args": [],
+        "public_args": [
+          "digest",
+          "signature",
+          "context"
+        ],
+        "secret_return": false,
+        "treatments": {}
+      },
+      {
+        "symbol": "uniffi_latticearc_ffi_fn_constructor_mldsasigningkey_from_parts",
+        "name": "fromParts",
+        "args": [
+          [
+            "secretKey",
+            "SecretBytes"
+          ],
+          [
+            "publicKey",
+            "Data"
+          ],
+          [
+            "parameterSet",
+            "MlDsaParameterSet"
+          ]
+        ],
+        "ret": "MlDsaSigningKey",
+        "secret_args": [],
+        "public_args": [
+          "publicKey"
+        ],
+        "secret_return": false,
+        "treatments": {}
+      },
+      {
+        "symbol": "uniffi_latticearc_ffi_fn_constructor_mldsasigningkey_from_seed",
+        "name": "fromSeed",
+        "args": [
+          [
+            "seed",
+            "SecretBytes"
+          ],
+          [
+            "parameterSet",
+            "MlDsaParameterSet"
+          ]
+        ],
+        "ret": "MlDsaSigningKey",
+        "secret_args": [],
+        "public_args": [],
+        "secret_return": false,
+        "treatments": {}
+      },
+      {
+        "symbol": "uniffi_latticearc_ffi_fn_constructor_mldsasigningkey_generate",
+        "name": "generate",
+        "args": [
+          [
+            "parameterSet",
+            "MlDsaParameterSet"
+          ]
+        ],
+        "ret": "MlDsaSigningKey",
+        "secret_args": [],
+        "public_args": [],
+        "secret_return": false,
+        "treatments": {}
+      },
+      {
+        "symbol": "uniffi_latticearc_ffi_fn_method_mldsasigningkey_export_secret_key",
+        "name": "exportSecretKey",
+        "args": [],
+        "ret": "SecretBytes",
+        "secret_args": [],
+        "public_args": [],
+        "secret_return": false,
+        "treatments": {}
+      },
+      {
+        "symbol": "uniffi_latticearc_ffi_fn_method_mldsasigningkey_parameter_set",
+        "name": "parameterSet",
+        "args": [],
+        "ret": "MlDsaParameterSet",
+        "secret_args": [],
+        "public_args": [],
+        "secret_return": false,
+        "treatments": {}
+      },
+      {
+        "symbol": "uniffi_latticearc_ffi_fn_method_mldsasigningkey_public_key",
+        "name": "publicKey",
+        "args": [],
+        "ret": "MlDsaPublicKey",
+        "secret_args": [],
+        "public_args": [],
+        "secret_return": false,
+        "treatments": {}
+      },
+      {
+        "symbol": "uniffi_latticearc_ffi_fn_method_mldsasigningkey_sign",
+        "name": "sign",
+        "args": [
+          [
+            "message",
+            "Data"
+          ],
+          [
+            "context",
+            "Data"
+          ]
+        ],
+        "ret": "Data",
+        "secret_args": [],
+        "public_args": [
+          "message",
+          "context"
+        ],
+        "secret_return": false,
+        "treatments": {}
+      },
+      {
+        "symbol": "uniffi_latticearc_ffi_fn_method_mldsasigningkey_sign_prehashed",
+        "name": "signPrehashed",
+        "args": [
+          [
+            "digest",
+            "Data"
+          ],
+          [
+            "hash",
+            "PrehashAlgorithm"
+          ],
+          [
+            "context",
+            "Data"
+          ]
+        ],
+        "ret": "Data",
+        "secret_args": [],
+        "public_args": [
+          "digest",
+          "context"
+        ],
+        "secret_return": false,
+        "treatments": {}
+      },
+      {
+        "symbol": "uniffi_latticearc_ffi_fn_constructor_secretbytes_import",
+        "name": "import",
+        "args": [
+          [
+            "bytes",
+            "Data"
+          ]
+        ],
+        "ret": "SecretBytes",
+        "secret_args": [
+          "bytes"
+        ],
+        "public_args": [],
+        "secret_return": false,
+        "treatments": {
+          "swift:secret_arg_lower": [
+            "swift-arg-constructor_secretbytes_import-bytes"
+          ]
+        }
+      },
+      {
+        "symbol": "uniffi_latticearc_ffi_fn_constructor_secretbytes_random",
+        "name": "random",
+        "args": [
+          [
+            "len",
+            "UInt32"
+          ]
+        ],
+        "ret": "SecretBytes",
+        "secret_args": [],
+        "public_args": [],
+        "secret_return": false,
+        "treatments": {}
+      },
+      {
+        "symbol": "uniffi_latticearc_ffi_fn_method_secretbytes_export_bytes",
+        "name": "exportBytes",
+        "args": [],
+        "ret": "Data",
+        "secret_args": [],
+        "public_args": [],
+        "secret_return": true,
+        "treatments": {
+          "swift:secret_return_lift": [
+            "swift-return-method_secretbytes_export_bytes"
+          ]
+        }
+      },
+      {
+        "symbol": "uniffi_latticearc_ffi_fn_method_secretbytes_is_empty",
+        "name": "isEmpty",
+        "args": [],
+        "ret": "Bool",
+        "secret_args": [],
+        "public_args": [],
+        "secret_return": false,
+        "treatments": {}
+      },
+      {
+        "symbol": "uniffi_latticearc_ffi_fn_method_secretbytes_is_locked",
+        "name": "isLocked",
+        "args": [],
+        "ret": "Bool",
+        "secret_args": [],
+        "public_args": [],
+        "secret_return": false,
+        "treatments": {}
+      },
+      {
+        "symbol": "uniffi_latticearc_ffi_fn_method_secretbytes_len",
+        "name": "len",
+        "args": [],
+        "ret": "UInt32",
+        "secret_args": [],
+        "public_args": [],
+        "secret_return": false,
+        "treatments": {}
+      },
+      {
+        "symbol": "uniffi_latticearc_ffi_fn_constructor_streamdecryptor_new",
+        "name": "init",
+        "args": [
+          [
+            "key",
+            "SecretBytes"
+          ],
+          [
+            "aad",
+            "Data"
+          ],
+          [
+            "header",
+            "Data"
+          ]
+        ],
+        "ret": "",
+        "secret_args": [],
+        "public_args": [
+          "aad",
+          "header"
+        ],
+        "secret_return": false,
+        "treatments": {}
+      },
+      {
+        "symbol": "uniffi_latticearc_ffi_fn_constructor_streamdecryptor_new_allowing_v1",
+        "name": "newAllowingV1",
+        "args": [
+          [
+            "key",
+            "SecretBytes"
+          ],
+          [
+            "aad",
+            "Data"
+          ],
+          [
+            "header",
+            "Data"
+          ]
+        ],
+        "ret": "StreamDecryptor",
+        "secret_args": [],
+        "public_args": [
+          "aad",
+          "header"
+        ],
+        "secret_return": false,
+        "treatments": {}
+      },
+      {
+        "symbol": "uniffi_latticearc_ffi_fn_method_streamdecryptor_first_plaintext_segment_size",
+        "name": "firstPlaintextSegmentSize",
+        "args": [],
+        "ret": "UInt32",
+        "secret_args": [],
+        "public_args": [],
+        "secret_return": false,
+        "treatments": {}
+      },
+      {
+        "symbol": "uniffi_latticearc_ffi_fn_method_streamdecryptor_format_version",
+        "name": "formatVersion",
+        "args": [],
+        "ret": "UInt8",
+        "secret_args": [],
+        "public_args": [],
+        "secret_return": false,
+        "treatments": {}
+      },
+      {
+        "symbol": "uniffi_latticearc_ffi_fn_method_streamdecryptor_is_finished",
+        "name": "isFinished",
+        "args": [],
+        "ret": "Bool",
+        "secret_args": [],
+        "public_args": [],
+        "secret_return": false,
+        "treatments": {}
+      },
+      {
+        "symbol": "uniffi_latticearc_ffi_fn_method_streamdecryptor_next_index",
+        "name": "nextIndex",
+        "args": [],
+        "ret": "UInt32",
+        "secret_args": [],
+        "public_args": [],
+        "secret_return": false,
+        "treatments": {}
+      },
+      {
+        "symbol": "uniffi_latticearc_ffi_fn_method_streamdecryptor_open_next",
+        "name": "openNext",
+        "args": [
+          [
+            "segment",
+            "Data"
+          ],
+          [
+            "isLast",
+            "Bool"
+          ]
+        ],
+        "ret": "Data",
+        "secret_args": [],
+        "public_args": [
+          "segment"
+        ],
+        "secret_return": true,
+        "treatments": {
+          "swift:secret_return_lift": [
+            "swift-return-method_streamdecryptor_open_next"
+          ]
+        }
+      },
+      {
+        "symbol": "uniffi_latticearc_ffi_fn_method_streamdecryptor_open_segment",
+        "name": "openSegment",
+        "args": [
+          [
+            "index",
+            "UInt32"
+          ],
+          [
+            "segment",
+            "Data"
+          ],
+          [
+            "isLast",
+            "Bool"
+          ]
+        ],
+        "ret": "Data",
+        "secret_args": [],
+        "public_args": [
+          "segment"
+        ],
+        "secret_return": true,
+        "treatments": {
+          "swift:secret_return_lift": [
+            "swift-return-method_streamdecryptor_open_segment"
+          ]
+        }
+      },
+      {
+        "symbol": "uniffi_latticearc_ffi_fn_method_streamdecryptor_plaintext_segment_size",
+        "name": "plaintextSegmentSize",
+        "args": [],
+        "ret": "UInt32",
+        "secret_args": [],
+        "public_args": [],
+        "secret_return": false,
+        "treatments": {}
+      },
+      {
+        "symbol": "uniffi_latticearc_ffi_fn_method_streamdecryptor_segment_size",
+        "name": "segmentSize",
+        "args": [],
+        "ret": "UInt32",
+        "secret_args": [],
+        "public_args": [],
+        "secret_return": false,
+        "treatments": {}
+      },
+      {
+        "symbol": "uniffi_latticearc_ffi_fn_constructor_streamencryptor_new",
+        "name": "init",
+        "args": [
+          [
+            "key",
+            "SecretBytes"
+          ],
+          [
+            "aad",
+            "Data"
+          ],
+          [
+            "segmentSize",
+            "UInt32"
+          ]
+        ],
+        "ret": "",
+        "secret_args": [],
+        "public_args": [
+          "aad"
+        ],
+        "secret_return": false,
+        "treatments": {}
+      },
+      {
+        "symbol": "uniffi_latticearc_ffi_fn_method_streamencryptor_finish",
+        "name": "finish",
+        "args": [
+          [
+            "lastPlaintext",
+            "Data"
+          ]
+        ],
+        "ret": "Data",
+        "secret_args": [
+          "lastPlaintext"
+        ],
+        "public_args": [],
+        "secret_return": false,
+        "treatments": {
+          "swift:secret_arg_lower": [
+            "swift-arg-method_streamencryptor_finish-lastPlaintext"
+          ]
+        }
+      },
+      {
+        "symbol": "uniffi_latticearc_ffi_fn_method_streamencryptor_first_plaintext_segment_size",
+        "name": "firstPlaintextSegmentSize",
+        "args": [],
+        "ret": "UInt32",
+        "secret_args": [],
+        "public_args": [],
+        "secret_return": false,
+        "treatments": {}
+      },
+      {
+        "symbol": "uniffi_latticearc_ffi_fn_method_streamencryptor_header",
+        "name": "header",
+        "args": [],
+        "ret": "Data",
+        "secret_args": [],
+        "public_args": [],
+        "secret_return": false,
+        "treatments": {}
+      },
+      {
+        "symbol": "uniffi_latticearc_ffi_fn_method_streamencryptor_next_index",
+        "name": "nextIndex",
+        "args": [],
+        "ret": "UInt32",
+        "secret_args": [],
+        "public_args": [],
+        "secret_return": false,
+        "treatments": {}
+      },
+      {
+        "symbol": "uniffi_latticearc_ffi_fn_method_streamencryptor_plaintext_segment_size",
+        "name": "plaintextSegmentSize",
+        "args": [],
+        "ret": "UInt32",
+        "secret_args": [],
+        "public_args": [],
+        "secret_return": false,
+        "treatments": {}
+      },
+      {
+        "symbol": "uniffi_latticearc_ffi_fn_method_streamencryptor_seal_segment",
+        "name": "sealSegment",
+        "args": [
+          [
+            "plaintext",
+            "Data"
+          ]
+        ],
+        "ret": "Data",
+        "secret_args": [
+          "plaintext"
+        ],
+        "public_args": [],
+        "secret_return": false,
+        "treatments": {
+          "swift:secret_arg_lower": [
+            "swift-arg-method_streamencryptor_seal_segment-plaintext"
+          ]
+        }
+      },
+      {
+        "symbol": "uniffi_latticearc_ffi_fn_method_streamencryptor_segment_size",
+        "name": "segmentSize",
+        "args": [],
+        "ret": "UInt32",
+        "secret_args": [],
+        "public_args": [],
+        "secret_return": false,
+        "treatments": {}
+      },
+      {
+        "symbol": "uniffi_latticearc_ffi_fn_func_memory_lock_status",
+        "name": "memoryLockStatus",
+        "args": [],
+        "ret": "MemoryLockStatus",
+        "secret_args": [],
+        "public_args": [],
+        "secret_return": false,
+        "treatments": {}
+      },
+      {
+        "symbol": "uniffi_latticearc_ffi_fn_func_version",
+        "name": "version",
+        "args": [],
+        "ret": "String",
+        "secret_args": [],
+        "public_args": [],
+        "secret_return": false,
+        "treatments": {}
+      },
+      {
+        "symbol": "uniffi_latticearc_ffi_fn_func_unwrap_key",
+        "name": "unwrapKey",
+        "args": [
+          [
+            "kek",
+            "SecretBytes"
+          ],
+          [
+            "wrapped",
+            "Data"
+          ],
+          [
+            "context",
+            "Data"
+          ]
+        ],
+        "ret": "SecretBytes",
+        "secret_args": [],
+        "public_args": [
+          "wrapped",
+          "context"
+        ],
+        "secret_return": false,
+        "treatments": {}
+      },
+      {
+        "symbol": "uniffi_latticearc_ffi_fn_func_unwrap_key_allowing_v1",
+        "name": "unwrapKeyAllowingV1",
+        "args": [
+          [
+            "kek",
+            "SecretBytes"
+          ],
+          [
+            "wrapped",
+            "Data"
+          ],
+          [
+            "context",
+            "Data"
+          ]
+        ],
+        "ret": "SecretBytes",
+        "secret_args": [],
+        "public_args": [
+          "wrapped",
+          "context"
+        ],
+        "secret_return": false,
+        "treatments": {}
+      },
+      {
+        "symbol": "uniffi_latticearc_ffi_fn_func_wrap_key",
+        "name": "wrapKey",
+        "args": [
+          [
+            "kek",
+            "SecretBytes"
+          ],
+          [
+            "key",
+            "SecretBytes"
+          ],
+          [
+            "context",
+            "Data"
+          ]
+        ],
+        "ret": "Data",
+        "secret_args": [],
+        "public_args": [
+          "context"
+        ],
+        "secret_return": false,
+        "treatments": {}
+      },
+      {
+        "symbol": "uniffi_latticearc_ffi_fn_func_wrap_key_padded",
+        "name": "wrapKeyPadded",
+        "args": [
+          [
+            "kek",
+            "SecretBytes"
+          ],
+          [
+            "key",
+            "SecretBytes"
+          ],
+          [
+            "context",
+            "Data"
+          ],
+          [
+            "totalLen",
+            "UInt32"
+          ]
+        ],
+        "ret": "Data",
+        "secret_args": [],
+        "public_args": [
+          "context"
+        ],
+        "secret_return": false,
+        "treatments": {}
+      },
+      {
+        "symbol": "uniffi_latticearc_ffi_fn_func_argon2_calibrate",
+        "name": "argon2Calibrate",
+        "args": [
+          [
+            "targetMs",
+            "UInt64"
+          ],
+          [
+            "maxMemoryKib",
+            "UInt32"
+          ]
+        ],
+        "ret": "Argon2Params",
+        "secret_args": [],
+        "public_args": [],
+        "secret_return": false,
+        "treatments": {}
+      },
+      {
+        "symbol": "uniffi_latticearc_ffi_fn_func_argon2_default_params",
+        "name": "argon2DefaultParams",
+        "args": [],
+        "ret": "Argon2Params",
+        "secret_args": [],
+        "public_args": [],
+        "secret_return": false,
+        "treatments": {}
+      },
+      {
+        "symbol": "uniffi_latticearc_ffi_fn_func_argon2id",
+        "name": "argon2id",
+        "args": [
+          [
+            "password",
+            "SecretBytes"
+          ],
+          [
+            "salt",
+            "Data"
+          ],
+          [
+            "params",
+            "Argon2Params"
+          ]
+        ],
+        "ret": "SecretBytes",
+        "secret_args": [],
+        "public_args": [
+          "salt"
+        ],
+        "secret_return": false,
+        "treatments": {}
+      },
+      {
+        "symbol": "uniffi_latticearc_ffi_fn_func_counter_kdf",
+        "name": "counterKdf",
+        "args": [
+          [
+            "key",
+            "SecretBytes"
+          ],
+          [
+            "label",
+            "Data"
+          ],
+          [
+            "context",
+            "Data"
+          ],
+          [
+            "length",
+            "UInt32"
+          ]
+        ],
+        "ret": "SecretBytes",
+        "secret_args": [],
+        "public_args": [
+          "label",
+          "context"
+        ],
+        "secret_return": false,
+        "treatments": {}
+      },
+      {
+        "symbol": "uniffi_latticearc_ffi_fn_func_hkdf",
+        "name": "hkdf",
+        "args": [
+          [
+            "ikm",
+            "SecretBytes"
+          ],
+          [
+            "salt",
+            "Data?"
+          ],
+          [
+            "context",
+            "Data"
+          ],
+          [
+            "length",
+            "UInt32"
+          ]
+        ],
+        "ret": "SecretBytes",
+        "secret_args": [],
+        "public_args": [
+          "salt",
+          "context"
+        ],
+        "secret_return": false,
+        "treatments": {}
+      },
+      {
+        "symbol": "uniffi_latticearc_ffi_fn_func_decapsulate",
+        "name": "decapsulate",
+        "args": [
+          [
+            "secretKey",
+            "HybridKemSecretKey"
+          ],
+          [
+            "encapsulatedKey",
+            "Data"
+          ],
+          [
+            "context",
+            "Data"
+          ]
+        ],
+        "ret": "SecretBytes",
+        "secret_args": [],
+        "public_args": [
+          "encapsulatedKey",
+          "context"
+        ],
+        "secret_return": false,
+        "treatments": {}
+      },
+      {
+        "symbol": "uniffi_latticearc_ffi_fn_func_decrypt_hybrid",
+        "name": "decryptHybrid",
+        "args": [
+          [
+            "secretKey",
+            "HybridKemSecretKey"
+          ],
+          [
+            "ciphertext",
+            "Data"
+          ],
+          [
+            "aad",
+            "Data?"
+          ]
+        ],
+        "ret": "Data",
+        "secret_args": [],
+        "public_args": [
+          "ciphertext",
+          "aad"
+        ],
+        "secret_return": true,
+        "treatments": {
+          "swift:secret_return_lift": [
+            "swift-return-func_decrypt_hybrid"
+          ]
+        }
+      },
+      {
+        "symbol": "uniffi_latticearc_ffi_fn_func_encapsulate",
+        "name": "encapsulate",
+        "args": [
+          [
+            "publicKey",
+            "HybridKemPublicKey"
+          ],
+          [
+            "context",
+            "Data"
+          ]
+        ],
+        "ret": "Encapsulation",
+        "secret_args": [],
+        "public_args": [
+          "context"
+        ],
+        "secret_return": false,
+        "treatments": {}
+      },
+      {
+        "symbol": "uniffi_latticearc_ffi_fn_func_encrypt_hybrid",
+        "name": "encryptHybrid",
+        "args": [
+          [
+            "publicKey",
+            "HybridKemPublicKey"
+          ],
+          [
+            "plaintext",
+            "Data"
+          ],
+          [
+            "aad",
+            "Data?"
+          ]
+        ],
+        "ret": "Data",
+        "secret_args": [
+          "plaintext"
+        ],
+        "public_args": [
+          "aad"
+        ],
+        "secret_return": false,
+        "treatments": {
+          "swift:secret_arg_lower": [
+            "swift-arg-func_encrypt_hybrid-plaintext"
+          ]
+        }
+      },
+      {
+        "symbol": "uniffi_latticearc_ffi_fn_func_verify",
+        "name": "verify",
+        "args": [
+          [
+            "publicKey",
+            "HybridSigPublicKey"
+          ],
+          [
+            "message",
+            "Data"
+          ],
+          [
+            "signature",
+            "Data"
+          ],
+          [
+            "context",
+            "Data"
+          ]
+        ],
+        "ret": "Bool",
+        "secret_args": [],
+        "public_args": [
+          "message",
+          "signature",
+          "context"
+        ],
+        "secret_return": false,
+        "treatments": {}
+      },
+      {
+        "symbol": "uniffi_latticearc_ffi_fn_func_verify_prehashed",
+        "name": "verifyPrehashed",
+        "args": [
+          [
+            "publicKey",
+            "HybridSigPublicKey"
+          ],
+          [
+            "digest",
+            "Data"
+          ],
+          [
+            "signature",
+            "Data"
+          ],
+          [
+            "context",
+            "Data"
+          ]
+        ],
+        "ret": "Bool",
+        "secret_args": [],
+        "public_args": [
+          "digest",
+          "signature",
+          "context"
+        ],
+        "secret_return": false,
+        "treatments": {}
+      }
+    ],
+    "kotlin": [
+      {
+        "symbol": "uniffi_latticearc_ffi_fn_method_hybridkempublickey_security_level",
+        "name": "securityLevel",
+        "args": [],
+        "ret": "MlKemSecurityLevel",
+        "secret_args": [],
+        "public_args": [],
+        "secret_return": false,
+        "treatments": {}
+      },
+      {
+        "symbol": "uniffi_latticearc_ffi_fn_method_hybridkempublickey_to_wire",
+        "name": "toWire",
+        "args": [],
+        "ret": "kotlin.ByteArray",
+        "secret_args": [],
+        "public_args": [],
+        "secret_return": false,
+        "treatments": {}
+      },
+      {
+        "symbol": "uniffi_latticearc_ffi_fn_constructor_hybridkempublickey_from_wire",
+        "name": "fromWire",
+        "args": [
+          [
+            "bytes",
+            "kotlin.ByteArray"
+          ]
+        ],
+        "ret": "HybridKemPublicKey",
+        "secret_args": [],
+        "public_args": [
+          "bytes"
+        ],
+        "secret_return": false,
+        "treatments": {}
+      },
+      {
+        "symbol": "uniffi_latticearc_ffi_fn_constructor_hybridkempublickey_from_wire_expecting",
+        "name": "fromWireExpecting",
+        "args": [
+          [
+            "bytes",
+            "kotlin.ByteArray"
+          ],
+          [
+            "level",
+            "MlKemSecurityLevel"
+          ]
+        ],
+        "ret": "HybridKemPublicKey",
+        "secret_args": [],
+        "public_args": [
+          "bytes"
+        ],
+        "secret_return": false,
+        "treatments": {}
+      },
+      {
+        "symbol": "uniffi_latticearc_ffi_fn_method_hybridkemsecretkey_export_parts",
+        "name": "exportParts",
+        "args": [],
+        "ret": "HybridKemSecretKeyParts",
+        "secret_args": [],
+        "public_args": [],
+        "secret_return": true,
+        "treatments": {
+          "kotlin:secret_return_lift": [
+            "kotlin-return-method_hybridkemsecretkey_export_parts"
+          ]
+        }
+      },
+      {
+        "symbol": "uniffi_latticearc_ffi_fn_method_hybridkemsecretkey_public_key",
+        "name": "publicKey",
+        "args": [],
+        "ret": "HybridKemPublicKey",
+        "secret_args": [],
+        "public_args": [],
+        "secret_return": false,
+        "treatments": {}
+      },
+      {
+        "symbol": "uniffi_latticearc_ffi_fn_method_hybridkemsecretkey_security_level",
+        "name": "securityLevel",
+        "args": [],
+        "ret": "MlKemSecurityLevel",
+        "secret_args": [],
+        "public_args": [],
+        "secret_return": false,
+        "treatments": {}
+      },
+      {
+        "symbol": "uniffi_latticearc_ffi_fn_constructor_hybridkemsecretkey_from_parts",
+        "name": "fromParts",
+        "args": [
+          [
+            "parts",
+            "HybridKemSecretKeyParts"
+          ]
+        ],
+        "ret": "HybridKemSecretKey",
+        "secret_args": [
+          "parts"
+        ],
+        "public_args": [],
+        "secret_return": false,
+        "treatments": {}
+      },
+      {
+        "symbol": "uniffi_latticearc_ffi_fn_constructor_hybridkemsecretkey_generate",
+        "name": "generate",
+        "args": [
+          [
+            "level",
+            "MlKemSecurityLevel"
+          ]
+        ],
+        "ret": "HybridKemSecretKey",
+        "secret_args": [],
+        "public_args": [],
+        "secret_return": false,
+        "treatments": {}
+      },
+      {
+        "symbol": "uniffi_latticearc_ffi_fn_method_hybridsigpublickey_parameter_set",
+        "name": "parameterSet",
+        "args": [],
+        "ret": "MlDsaParameterSet",
+        "secret_args": [],
+        "public_args": [],
+        "secret_return": false,
+        "treatments": {}
+      },
+      {
+        "symbol": "uniffi_latticearc_ffi_fn_method_hybridsigpublickey_to_wire",
+        "name": "toWire",
+        "args": [],
+        "ret": "kotlin.ByteArray",
+        "secret_args": [],
+        "public_args": [],
+        "secret_return": false,
+        "treatments": {}
+      },
+      {
+        "symbol": "uniffi_latticearc_ffi_fn_constructor_hybridsigpublickey_from_wire",
+        "name": "fromWire",
+        "args": [
+          [
+            "bytes",
+            "kotlin.ByteArray"
+          ]
+        ],
+        "ret": "HybridSigPublicKey",
+        "secret_args": [],
+        "public_args": [
+          "bytes"
+        ],
+        "secret_return": false,
+        "treatments": {}
+      },
+      {
+        "symbol": "uniffi_latticearc_ffi_fn_constructor_hybridsigpublickey_from_wire_expecting",
+        "name": "fromWireExpecting",
+        "args": [
+          [
+            "bytes",
+            "kotlin.ByteArray"
+          ],
+          [
+            "parameterSet",
+            "MlDsaParameterSet"
+          ]
+        ],
+        "ret": "HybridSigPublicKey",
+        "secret_args": [],
+        "public_args": [
+          "bytes"
+        ],
+        "secret_return": false,
+        "treatments": {}
+      },
+      {
+        "symbol": "uniffi_latticearc_ffi_fn_method_hybridsigningkey_export_parts",
+        "name": "exportParts",
+        "args": [],
+        "ret": "HybridSigningKeyParts",
+        "secret_args": [],
+        "public_args": [],
+        "secret_return": true,
+        "treatments": {
+          "kotlin:secret_return_lift": [
+            "kotlin-return-method_hybridsigningkey_export_parts"
+          ]
+        }
+      },
+      {
+        "symbol": "uniffi_latticearc_ffi_fn_method_hybridsigningkey_parameter_set",
+        "name": "parameterSet",
+        "args": [],
+        "ret": "MlDsaParameterSet",
+        "secret_args": [],
+        "public_args": [],
+        "secret_return": false,
+        "treatments": {}
+      },
+      {
+        "symbol": "uniffi_latticearc_ffi_fn_method_hybridsigningkey_public_key",
+        "name": "publicKey",
+        "args": [],
+        "ret": "HybridSigPublicKey",
+        "secret_args": [],
+        "public_args": [],
+        "secret_return": false,
+        "treatments": {}
+      },
+      {
+        "symbol": "uniffi_latticearc_ffi_fn_method_hybridsigningkey_sign",
+        "name": "sign",
+        "args": [
+          [
+            "message",
+            "kotlin.ByteArray"
+          ],
+          [
+            "context",
+            "kotlin.ByteArray"
+          ]
+        ],
+        "ret": "kotlin.ByteArray",
+        "secret_args": [],
+        "public_args": [
+          "message",
+          "context"
+        ],
+        "secret_return": false,
+        "treatments": {}
+      },
+      {
+        "symbol": "uniffi_latticearc_ffi_fn_method_hybridsigningkey_sign_prehashed",
+        "name": "signPrehashed",
+        "args": [
+          [
+            "digest",
+            "kotlin.ByteArray"
+          ],
+          [
+            "context",
+            "kotlin.ByteArray"
+          ]
+        ],
+        "ret": "kotlin.ByteArray",
+        "secret_args": [],
+        "public_args": [
+          "digest",
+          "context"
+        ],
+        "secret_return": false,
+        "treatments": {}
+      },
+      {
+        "symbol": "uniffi_latticearc_ffi_fn_constructor_hybridsigningkey_from_parts",
+        "name": "fromParts",
+        "args": [
+          [
+            "parts",
+            "HybridSigningKeyParts"
+          ]
+        ],
+        "ret": "HybridSigningKey",
+        "secret_args": [
+          "parts"
+        ],
+        "public_args": [],
+        "secret_return": false,
+        "treatments": {}
+      },
+      {
+        "symbol": "uniffi_latticearc_ffi_fn_constructor_hybridsigningkey_from_seed",
+        "name": "fromSeed",
+        "args": [
+          [
+            "seed",
+            "SecretBytes"
+          ],
+          [
+            "parameterSet",
+            "MlDsaParameterSet"
+          ]
+        ],
+        "ret": "HybridSigningKey",
+        "secret_args": [],
+        "public_args": [],
+        "secret_return": false,
+        "treatments": {}
+      },
+      {
+        "symbol": "uniffi_latticearc_ffi_fn_constructor_hybridsigningkey_generate",
+        "name": "generate",
+        "args": [
+          [
+            "parameterSet",
+            "MlDsaParameterSet"
+          ]
+        ],
+        "ret": "HybridSigningKey",
+        "secret_args": [],
+        "public_args": [],
+        "secret_return": false,
+        "treatments": {}
+      },
+      {
+        "symbol": "uniffi_latticearc_ffi_fn_method_mldsapublickey_parameter_set",
+        "name": "parameterSet",
+        "args": [],
+        "ret": "MlDsaParameterSet",
+        "secret_args": [],
+        "public_args": [],
+        "secret_return": false,
+        "treatments": {}
+      },
+      {
+        "symbol": "uniffi_latticearc_ffi_fn_method_mldsapublickey_to_bytes",
+        "name": "toBytes",
+        "args": [],
+        "ret": "kotlin.ByteArray",
+        "secret_args": [],
+        "public_args": [],
+        "secret_return": false,
+        "treatments": {}
+      },
+      {
+        "symbol": "uniffi_latticearc_ffi_fn_method_mldsapublickey_verify",
+        "name": "verify",
+        "args": [
+          [
+            "message",
+            "kotlin.ByteArray"
+          ],
+          [
+            "signature",
+            "kotlin.ByteArray"
+          ],
+          [
+            "context",
+            "kotlin.ByteArray"
+          ]
+        ],
+        "ret": "kotlin.Boolean",
+        "secret_args": [],
+        "public_args": [
+          "message",
+          "signature",
+          "context"
+        ],
+        "secret_return": false,
+        "treatments": {}
+      },
+      {
+        "symbol": "uniffi_latticearc_ffi_fn_method_mldsapublickey_verify_prehashed",
+        "name": "verifyPrehashed",
+        "args": [
+          [
+            "digest",
+            "kotlin.ByteArray"
+          ],
+          [
+            "hash",
+            "PrehashAlgorithm"
+          ],
+          [
+            "signature",
+            "kotlin.ByteArray"
+          ],
+          [
+            "context",
+            "kotlin.ByteArray"
+          ]
+        ],
+        "ret": "kotlin.Boolean",
+        "secret_args": [],
+        "public_args": [
+          "digest",
+          "signature",
+          "context"
+        ],
+        "secret_return": false,
+        "treatments": {}
+      },
+      {
+        "symbol": "uniffi_latticearc_ffi_fn_constructor_mldsapublickey_from_bytes",
+        "name": "fromBytes",
+        "args": [
+          [
+            "bytes",
+            "kotlin.ByteArray"
+          ],
+          [
+            "parameterSet",
+            "MlDsaParameterSet"
+          ]
+        ],
+        "ret": "MlDsaPublicKey",
+        "secret_args": [],
+        "public_args": [
+          "bytes"
+        ],
+        "secret_return": false,
+        "treatments": {}
+      },
+      {
+        "symbol": "uniffi_latticearc_ffi_fn_method_mldsasigningkey_export_secret_key",
+        "name": "exportSecretKey",
+        "args": [],
+        "ret": "SecretBytes",
+        "secret_args": [],
+        "public_args": [],
+        "secret_return": false,
+        "treatments": {}
+      },
+      {
+        "symbol": "uniffi_latticearc_ffi_fn_method_mldsasigningkey_parameter_set",
+        "name": "parameterSet",
+        "args": [],
+        "ret": "MlDsaParameterSet",
+        "secret_args": [],
+        "public_args": [],
+        "secret_return": false,
+        "treatments": {}
+      },
+      {
+        "symbol": "uniffi_latticearc_ffi_fn_method_mldsasigningkey_public_key",
+        "name": "publicKey",
+        "args": [],
+        "ret": "MlDsaPublicKey",
+        "secret_args": [],
+        "public_args": [],
+        "secret_return": false,
+        "treatments": {}
+      },
+      {
+        "symbol": "uniffi_latticearc_ffi_fn_method_mldsasigningkey_sign",
+        "name": "sign",
+        "args": [
+          [
+            "message",
+            "kotlin.ByteArray"
+          ],
+          [
+            "context",
+            "kotlin.ByteArray"
+          ]
+        ],
+        "ret": "kotlin.ByteArray",
+        "secret_args": [],
+        "public_args": [
+          "message",
+          "context"
+        ],
+        "secret_return": false,
+        "treatments": {}
+      },
+      {
+        "symbol": "uniffi_latticearc_ffi_fn_method_mldsasigningkey_sign_prehashed",
+        "name": "signPrehashed",
+        "args": [
+          [
+            "digest",
+            "kotlin.ByteArray"
+          ],
+          [
+            "hash",
+            "PrehashAlgorithm"
+          ],
+          [
+            "context",
+            "kotlin.ByteArray"
+          ]
+        ],
+        "ret": "kotlin.ByteArray",
+        "secret_args": [],
+        "public_args": [
+          "digest",
+          "context"
+        ],
+        "secret_return": false,
+        "treatments": {}
+      },
+      {
+        "symbol": "uniffi_latticearc_ffi_fn_constructor_mldsasigningkey_from_parts",
+        "name": "fromParts",
+        "args": [
+          [
+            "secretKey",
+            "SecretBytes"
+          ],
+          [
+            "publicKey",
+            "kotlin.ByteArray"
+          ],
+          [
+            "parameterSet",
+            "MlDsaParameterSet"
+          ]
+        ],
+        "ret": "MlDsaSigningKey",
+        "secret_args": [],
+        "public_args": [
+          "publicKey"
+        ],
+        "secret_return": false,
+        "treatments": {}
+      },
+      {
+        "symbol": "uniffi_latticearc_ffi_fn_constructor_mldsasigningkey_from_seed",
+        "name": "fromSeed",
+        "args": [
+          [
+            "seed",
+            "SecretBytes"
+          ],
+          [
+            "parameterSet",
+            "MlDsaParameterSet"
+          ]
+        ],
+        "ret": "MlDsaSigningKey",
+        "secret_args": [],
+        "public_args": [],
+        "secret_return": false,
+        "treatments": {}
+      },
+      {
+        "symbol": "uniffi_latticearc_ffi_fn_constructor_mldsasigningkey_generate",
+        "name": "generate",
+        "args": [
+          [
+            "parameterSet",
+            "MlDsaParameterSet"
+          ]
+        ],
+        "ret": "MlDsaSigningKey",
+        "secret_args": [],
+        "public_args": [],
+        "secret_return": false,
+        "treatments": {}
+      },
+      {
+        "symbol": "uniffi_latticearc_ffi_fn_method_secretbytes_export_bytes",
+        "name": "exportBytes",
+        "args": [],
+        "ret": "kotlin.ByteArray",
+        "secret_args": [],
+        "public_args": [],
+        "secret_return": true,
+        "treatments": {
+          "kotlin:secret_return_lift": [
+            "kotlin-return-method_secretbytes_export_bytes"
+          ]
+        }
+      },
+      {
+        "symbol": "uniffi_latticearc_ffi_fn_method_secretbytes_is_empty",
+        "name": "isEmpty",
+        "args": [],
+        "ret": "kotlin.Boolean",
+        "secret_args": [],
+        "public_args": [],
+        "secret_return": false,
+        "treatments": {}
+      },
+      {
+        "symbol": "uniffi_latticearc_ffi_fn_method_secretbytes_is_locked",
+        "name": "isLocked",
+        "args": [],
+        "ret": "kotlin.Boolean",
+        "secret_args": [],
+        "public_args": [],
+        "secret_return": false,
+        "treatments": {}
+      },
+      {
+        "symbol": "uniffi_latticearc_ffi_fn_method_secretbytes_len",
+        "name": "len",
+        "args": [],
+        "ret": "kotlin.UInt",
+        "secret_args": [],
+        "public_args": [],
+        "secret_return": false,
+        "treatments": {}
+      },
+      {
+        "symbol": "uniffi_latticearc_ffi_fn_constructor_secretbytes_import",
+        "name": "import",
+        "args": [
+          [
+            "bytes",
+            "kotlin.ByteArray"
+          ]
+        ],
+        "ret": "SecretBytes",
+        "secret_args": [
+          "bytes"
+        ],
+        "public_args": [],
+        "secret_return": false,
+        "treatments": {}
+      },
+      {
+        "symbol": "uniffi_latticearc_ffi_fn_constructor_secretbytes_random",
+        "name": "random",
+        "args": [
+          [
+            "len",
+            "kotlin.UInt"
+          ]
+        ],
+        "ret": "SecretBytes",
+        "secret_args": [],
+        "public_args": [],
+        "secret_return": false,
+        "treatments": {}
+      },
+      {
+        "symbol": "uniffi_latticearc_ffi_fn_constructor_streamdecryptor_new",
+        "name": "constructor",
+        "args": [
+          [
+            "key",
+            "SecretBytes"
+          ],
+          [
+            "aad",
+            "kotlin.ByteArray"
+          ],
+          [
+            "header",
+            "kotlin.ByteArray"
+          ]
+        ],
+        "ret": "",
+        "secret_args": [],
+        "public_args": [
+          "aad",
+          "header"
+        ],
+        "secret_return": false,
+        "treatments": {}
+      },
+      {
+        "symbol": "uniffi_latticearc_ffi_fn_method_streamdecryptor_first_plaintext_segment_size",
+        "name": "firstPlaintextSegmentSize",
+        "args": [],
+        "ret": "kotlin.UInt",
+        "secret_args": [],
+        "public_args": [],
+        "secret_return": false,
+        "treatments": {}
+      },
+      {
+        "symbol": "uniffi_latticearc_ffi_fn_method_streamdecryptor_format_version",
+        "name": "formatVersion",
+        "args": [],
+        "ret": "kotlin.UByte",
+        "secret_args": [],
+        "public_args": [],
+        "secret_return": false,
+        "treatments": {}
+      },
+      {
+        "symbol": "uniffi_latticearc_ffi_fn_method_streamdecryptor_is_finished",
+        "name": "isFinished",
+        "args": [],
+        "ret": "kotlin.Boolean",
+        "secret_args": [],
+        "public_args": [],
+        "secret_return": false,
+        "treatments": {}
+      },
+      {
+        "symbol": "uniffi_latticearc_ffi_fn_method_streamdecryptor_next_index",
+        "name": "nextIndex",
+        "args": [],
+        "ret": "kotlin.UInt",
+        "secret_args": [],
+        "public_args": [],
+        "secret_return": false,
+        "treatments": {}
+      },
+      {
+        "symbol": "uniffi_latticearc_ffi_fn_method_streamdecryptor_open_next",
+        "name": "openNext",
+        "args": [
+          [
+            "segment",
+            "kotlin.ByteArray"
+          ],
+          [
+            "isLast",
+            "kotlin.Boolean"
+          ]
+        ],
+        "ret": "kotlin.ByteArray",
+        "secret_args": [],
+        "public_args": [
+          "segment"
+        ],
+        "secret_return": true,
+        "treatments": {
+          "kotlin:secret_return_lift": [
+            "kotlin-return-method_streamdecryptor_open_next"
+          ]
+        }
+      },
+      {
+        "symbol": "uniffi_latticearc_ffi_fn_method_streamdecryptor_open_segment",
+        "name": "openSegment",
+        "args": [
+          [
+            "index",
+            "kotlin.UInt"
+          ],
+          [
+            "segment",
+            "kotlin.ByteArray"
+          ],
+          [
+            "isLast",
+            "kotlin.Boolean"
+          ]
+        ],
+        "ret": "kotlin.ByteArray",
+        "secret_args": [],
+        "public_args": [
+          "segment"
+        ],
+        "secret_return": true,
+        "treatments": {
+          "kotlin:secret_return_lift": [
+            "kotlin-return-method_streamdecryptor_open_segment"
+          ]
+        }
+      },
+      {
+        "symbol": "uniffi_latticearc_ffi_fn_method_streamdecryptor_plaintext_segment_size",
+        "name": "plaintextSegmentSize",
+        "args": [],
+        "ret": "kotlin.UInt",
+        "secret_args": [],
+        "public_args": [],
+        "secret_return": false,
+        "treatments": {}
+      },
+      {
+        "symbol": "uniffi_latticearc_ffi_fn_method_streamdecryptor_segment_size",
+        "name": "segmentSize",
+        "args": [],
+        "ret": "kotlin.UInt",
+        "secret_args": [],
+        "public_args": [],
+        "secret_return": false,
+        "treatments": {}
+      },
+      {
+        "symbol": "uniffi_latticearc_ffi_fn_constructor_streamdecryptor_new_allowing_v1",
+        "name": "newAllowingV1",
+        "args": [
+          [
+            "key",
+            "SecretBytes"
+          ],
+          [
+            "aad",
+            "kotlin.ByteArray"
+          ],
+          [
+            "header",
+            "kotlin.ByteArray"
+          ]
+        ],
+        "ret": "StreamDecryptor",
+        "secret_args": [],
+        "public_args": [
+          "aad",
+          "header"
+        ],
+        "secret_return": false,
+        "treatments": {}
+      },
+      {
+        "symbol": "uniffi_latticearc_ffi_fn_constructor_streamencryptor_new",
+        "name": "constructor",
+        "args": [
+          [
+            "key",
+            "SecretBytes"
+          ],
+          [
+            "aad",
+            "kotlin.ByteArray"
+          ],
+          [
+            "segmentSize",
+            "kotlin.UInt"
+          ]
+        ],
+        "ret": "",
+        "secret_args": [],
+        "public_args": [
+          "aad"
+        ],
+        "secret_return": false,
+        "treatments": {}
+      },
+      {
+        "symbol": "uniffi_latticearc_ffi_fn_method_streamencryptor_finish",
+        "name": "finish",
+        "args": [
+          [
+            "lastPlaintext",
+            "kotlin.ByteArray"
+          ]
+        ],
+        "ret": "kotlin.ByteArray",
+        "secret_args": [
+          "lastPlaintext"
+        ],
+        "public_args": [],
+        "secret_return": false,
+        "treatments": {}
+      },
+      {
+        "symbol": "uniffi_latticearc_ffi_fn_method_streamencryptor_first_plaintext_segment_size",
+        "name": "firstPlaintextSegmentSize",
+        "args": [],
+        "ret": "kotlin.UInt",
+        "secret_args": [],
+        "public_args": [],
+        "secret_return": false,
+        "treatments": {}
+      },
+      {
+        "symbol": "uniffi_latticearc_ffi_fn_method_streamencryptor_header",
+        "name": "header",
+        "args": [],
+        "ret": "kotlin.ByteArray",
+        "secret_args": [],
+        "public_args": [],
+        "secret_return": false,
+        "treatments": {}
+      },
+      {
+        "symbol": "uniffi_latticearc_ffi_fn_method_streamencryptor_next_index",
+        "name": "nextIndex",
+        "args": [],
+        "ret": "kotlin.UInt",
+        "secret_args": [],
+        "public_args": [],
+        "secret_return": false,
+        "treatments": {}
+      },
+      {
+        "symbol": "uniffi_latticearc_ffi_fn_method_streamencryptor_plaintext_segment_size",
+        "name": "plaintextSegmentSize",
+        "args": [],
+        "ret": "kotlin.UInt",
+        "secret_args": [],
+        "public_args": [],
+        "secret_return": false,
+        "treatments": {}
+      },
+      {
+        "symbol": "uniffi_latticearc_ffi_fn_method_streamencryptor_seal_segment",
+        "name": "sealSegment",
+        "args": [
+          [
+            "plaintext",
+            "kotlin.ByteArray"
+          ]
+        ],
+        "ret": "kotlin.ByteArray",
+        "secret_args": [
+          "plaintext"
+        ],
+        "public_args": [],
+        "secret_return": false,
+        "treatments": {}
+      },
+      {
+        "symbol": "uniffi_latticearc_ffi_fn_method_streamencryptor_segment_size",
+        "name": "segmentSize",
+        "args": [],
+        "ret": "kotlin.UInt",
+        "secret_args": [],
+        "public_args": [],
+        "secret_return": false,
+        "treatments": {}
+      },
+      {
+        "symbol": "uniffi_latticearc_ffi_fn_func_memory_lock_status",
+        "name": "memoryLockStatus",
+        "args": [],
+        "ret": "MemoryLockStatus",
+        "secret_args": [],
+        "public_args": [],
+        "secret_return": false,
+        "treatments": {}
+      },
+      {
+        "symbol": "uniffi_latticearc_ffi_fn_func_version",
+        "name": "version",
+        "args": [],
+        "ret": "kotlin.String",
+        "secret_args": [],
+        "public_args": [],
+        "secret_return": false,
+        "treatments": {}
+      },
+      {
+        "symbol": "uniffi_latticearc_ffi_fn_func_unwrap_key",
+        "name": "unwrapKey",
+        "args": [
+          [
+            "kek",
+            "SecretBytes"
+          ],
+          [
+            "wrapped",
+            "kotlin.ByteArray"
+          ],
+          [
+            "context",
+            "kotlin.ByteArray"
+          ]
+        ],
+        "ret": "SecretBytes",
+        "secret_args": [],
+        "public_args": [
+          "wrapped",
+          "context"
+        ],
+        "secret_return": false,
+        "treatments": {}
+      },
+      {
+        "symbol": "uniffi_latticearc_ffi_fn_func_unwrap_key_allowing_v1",
+        "name": "unwrapKeyAllowingV1",
+        "args": [
+          [
+            "kek",
+            "SecretBytes"
+          ],
+          [
+            "wrapped",
+            "kotlin.ByteArray"
+          ],
+          [
+            "context",
+            "kotlin.ByteArray"
+          ]
+        ],
+        "ret": "SecretBytes",
+        "secret_args": [],
+        "public_args": [
+          "wrapped",
+          "context"
+        ],
+        "secret_return": false,
+        "treatments": {}
+      },
+      {
+        "symbol": "uniffi_latticearc_ffi_fn_func_wrap_key",
+        "name": "wrapKey",
+        "args": [
+          [
+            "kek",
+            "SecretBytes"
+          ],
+          [
+            "key",
+            "SecretBytes"
+          ],
+          [
+            "context",
+            "kotlin.ByteArray"
+          ]
+        ],
+        "ret": "kotlin.ByteArray",
+        "secret_args": [],
+        "public_args": [
+          "context"
+        ],
+        "secret_return": false,
+        "treatments": {}
+      },
+      {
+        "symbol": "uniffi_latticearc_ffi_fn_func_wrap_key_padded",
+        "name": "wrapKeyPadded",
+        "args": [
+          [
+            "kek",
+            "SecretBytes"
+          ],
+          [
+            "key",
+            "SecretBytes"
+          ],
+          [
+            "context",
+            "kotlin.ByteArray"
+          ],
+          [
+            "totalLen",
+            "kotlin.UInt"
+          ]
+        ],
+        "ret": "kotlin.ByteArray",
+        "secret_args": [],
+        "public_args": [
+          "context"
+        ],
+        "secret_return": false,
+        "treatments": {}
+      },
+      {
+        "symbol": "uniffi_latticearc_ffi_fn_func_argon2_calibrate",
+        "name": "argon2Calibrate",
+        "args": [
+          [
+            "targetMs",
+            "kotlin.ULong"
+          ],
+          [
+            "maxMemoryKib",
+            "kotlin.UInt"
+          ]
+        ],
+        "ret": "Argon2Params",
+        "secret_args": [],
+        "public_args": [],
+        "secret_return": false,
+        "treatments": {}
+      },
+      {
+        "symbol": "uniffi_latticearc_ffi_fn_func_argon2_default_params",
+        "name": "argon2DefaultParams",
+        "args": [],
+        "ret": "Argon2Params",
+        "secret_args": [],
+        "public_args": [],
+        "secret_return": false,
+        "treatments": {}
+      },
+      {
+        "symbol": "uniffi_latticearc_ffi_fn_func_argon2id",
+        "name": "argon2id",
+        "args": [
+          [
+            "password",
+            "SecretBytes"
+          ],
+          [
+            "salt",
+            "kotlin.ByteArray"
+          ],
+          [
+            "params",
+            "Argon2Params"
+          ]
+        ],
+        "ret": "SecretBytes",
+        "secret_args": [],
+        "public_args": [
+          "salt"
+        ],
+        "secret_return": false,
+        "treatments": {}
+      },
+      {
+        "symbol": "uniffi_latticearc_ffi_fn_func_counter_kdf",
+        "name": "counterKdf",
+        "args": [
+          [
+            "key",
+            "SecretBytes"
+          ],
+          [
+            "label",
+            "kotlin.ByteArray"
+          ],
+          [
+            "context",
+            "kotlin.ByteArray"
+          ],
+          [
+            "length",
+            "kotlin.UInt"
+          ]
+        ],
+        "ret": "SecretBytes",
+        "secret_args": [],
+        "public_args": [
+          "label",
+          "context"
+        ],
+        "secret_return": false,
+        "treatments": {}
+      },
+      {
+        "symbol": "uniffi_latticearc_ffi_fn_func_hkdf",
+        "name": "hkdf",
+        "args": [
+          [
+            "ikm",
+            "SecretBytes"
+          ],
+          [
+            "salt",
+            "kotlin.ByteArray?"
+          ],
+          [
+            "context",
+            "kotlin.ByteArray"
+          ],
+          [
+            "length",
+            "kotlin.UInt"
+          ]
+        ],
+        "ret": "SecretBytes",
+        "secret_args": [],
+        "public_args": [
+          "salt",
+          "context"
+        ],
+        "secret_return": false,
+        "treatments": {}
+      },
+      {
+        "symbol": "uniffi_latticearc_ffi_fn_func_decapsulate",
+        "name": "decapsulate",
+        "args": [
+          [
+            "secretKey",
+            "HybridKemSecretKey"
+          ],
+          [
+            "encapsulatedKey",
+            "kotlin.ByteArray"
+          ],
+          [
+            "context",
+            "kotlin.ByteArray"
+          ]
+        ],
+        "ret": "SecretBytes",
+        "secret_args": [],
+        "public_args": [
+          "encapsulatedKey",
+          "context"
+        ],
+        "secret_return": false,
+        "treatments": {}
+      },
+      {
+        "symbol": "uniffi_latticearc_ffi_fn_func_decrypt_hybrid",
+        "name": "decryptHybrid",
+        "args": [
+          [
+            "secretKey",
+            "HybridKemSecretKey"
+          ],
+          [
+            "ciphertext",
+            "kotlin.ByteArray"
+          ],
+          [
+            "aad",
+            "kotlin.ByteArray?"
+          ]
+        ],
+        "ret": "kotlin.ByteArray",
+        "secret_args": [],
+        "public_args": [
+          "ciphertext",
+          "aad"
+        ],
+        "secret_return": true,
+        "treatments": {
+          "kotlin:secret_return_lift": [
+            "kotlin-return-func_decrypt_hybrid"
+          ]
+        }
+      },
+      {
+        "symbol": "uniffi_latticearc_ffi_fn_func_encapsulate",
+        "name": "encapsulate",
+        "args": [
+          [
+            "publicKey",
+            "HybridKemPublicKey"
+          ],
+          [
+            "context",
+            "kotlin.ByteArray"
+          ]
+        ],
+        "ret": "Encapsulation",
+        "secret_args": [],
+        "public_args": [
+          "context"
+        ],
+        "secret_return": false,
+        "treatments": {}
+      },
+      {
+        "symbol": "uniffi_latticearc_ffi_fn_func_encrypt_hybrid",
+        "name": "encryptHybrid",
+        "args": [
+          [
+            "publicKey",
+            "HybridKemPublicKey"
+          ],
+          [
+            "plaintext",
+            "kotlin.ByteArray"
+          ],
+          [
+            "aad",
+            "kotlin.ByteArray?"
+          ]
+        ],
+        "ret": "kotlin.ByteArray",
+        "secret_args": [
+          "plaintext"
+        ],
+        "public_args": [
+          "aad"
+        ],
+        "secret_return": false,
+        "treatments": {}
+      },
+      {
+        "symbol": "uniffi_latticearc_ffi_fn_func_verify",
+        "name": "verify",
+        "args": [
+          [
+            "publicKey",
+            "HybridSigPublicKey"
+          ],
+          [
+            "message",
+            "kotlin.ByteArray"
+          ],
+          [
+            "signature",
+            "kotlin.ByteArray"
+          ],
+          [
+            "context",
+            "kotlin.ByteArray"
+          ]
+        ],
+        "ret": "kotlin.Boolean",
+        "secret_args": [],
+        "public_args": [
+          "message",
+          "signature",
+          "context"
+        ],
+        "secret_return": false,
+        "treatments": {}
+      },
+      {
+        "symbol": "uniffi_latticearc_ffi_fn_func_verify_prehashed",
+        "name": "verifyPrehashed",
+        "args": [
+          [
+            "publicKey",
+            "HybridSigPublicKey"
+          ],
+          [
+            "digest",
+            "kotlin.ByteArray"
+          ],
+          [
+            "signature",
+            "kotlin.ByteArray"
+          ],
+          [
+            "context",
+            "kotlin.ByteArray"
+          ]
+        ],
+        "ret": "kotlin.Boolean",
+        "secret_args": [],
+        "public_args": [
+          "digest",
+          "signature",
+          "context"
+        ],
+        "secret_return": false,
+        "treatments": {}
+      }
+    ]
+  },
+  "records": {
+    "swift": [
+      {
+        "name": "Argon2Params",
+        "fields": [
+          [
+            "memoryKib",
+            "UInt32"
+          ],
+          [
+            "iterations",
+            "UInt32"
+          ],
+          [
+            "parallelism",
+            "UInt32"
+          ],
+          [
+            "outputLen",
+            "UInt32"
+          ]
+        ],
+        "secret_fields": [],
+        "public_fields": [],
+        "treatments": {}
+      },
+      {
+        "name": "Encapsulation",
+        "fields": [
+          [
+            "encapsulatedKey",
+            "Data"
+          ],
+          [
+            "sharedSecret",
+            "SecretBytes"
+          ]
+        ],
+        "secret_fields": [],
+        "public_fields": [
+          "encapsulatedKey"
+        ],
+        "treatments": {}
+      },
+      {
+        "name": "HybridKemSecretKeyParts",
+        "fields": [
+          [
+            "securityLevel",
+            "MlKemSecurityLevel"
+          ],
+          [
+            "mlKemSecretKey",
+            "Data"
+          ],
+          [
+            "mlKemPublicKey",
+            "Data"
+          ],
+          [
+            "ecdhSeed",
+            "Data"
+          ]
+        ],
+        "secret_fields": [
+          "mlKemSecretKey",
+          "ecdhSeed"
+        ],
+        "public_fields": [
+          "mlKemPublicKey"
+        ],
+        "treatments": {
+          "swift:secret_field_read": [
+            "swift-read-HybridKemSecretKeyParts"
+          ]
+        }
+      },
+      {
+        "name": "HybridSigningKeyParts",
+        "fields": [
+          [
+            "parameterSet",
+            "MlDsaParameterSet"
+          ],
+          [
+            "mlDsaPublicKey",
+            "Data"
+          ],
+          [
+            "ed25519PublicKey",
+            "Data"
+          ],
+          [
+            "mlDsaSecretKey",
+            "Data"
+          ],
+          [
+            "ed25519SecretKey",
+            "Data"
+          ]
+        ],
+        "secret_fields": [
+          "mlDsaSecretKey",
+          "ed25519SecretKey"
+        ],
+        "public_fields": [
+          "mlDsaPublicKey",
+          "ed25519PublicKey"
+        ],
+        "treatments": {
+          "swift:secret_field_read": [
+            "swift-read-HybridSigningKeyParts"
+          ]
+        }
+      },
+      {
+        "name": "MemoryLockStatus",
+        "fields": [
+          [
+            "supported",
+            "Bool"
+          ],
+          [
+            "featureEnabled",
+            "Bool"
+          ],
+          [
+            "lockedBuffers",
+            "UInt64"
+          ],
+          [
+            "failedBuffers",
+            "UInt64"
+          ],
+          [
+            "lastError",
+            "String?"
+          ]
+        ],
+        "secret_fields": [],
+        "public_fields": [],
+        "treatments": {}
+      }
+    ],
+    "kotlin": [
+      {
+        "name": "Argon2Params",
+        "fields": [
+          [
+            "memoryKib",
+            "kotlin.UInt"
+          ],
+          [
+            "iterations",
+            "kotlin.UInt"
+          ],
+          [
+            "parallelism",
+            "kotlin.UInt"
+          ],
+          [
+            "outputLen",
+            "kotlin.UInt"
+          ]
+        ],
+        "secret_fields": [],
+        "public_fields": [],
+        "treatments": {}
+      },
+      {
+        "name": "Encapsulation",
+        "fields": [
+          [
+            "encapsulatedKey",
+            "kotlin.ByteArray"
+          ],
+          [
+            "sharedSecret",
+            "SecretBytes"
+          ]
+        ],
+        "secret_fields": [],
+        "public_fields": [
+          "encapsulatedKey"
+        ],
+        "treatments": {}
+      },
+      {
+        "name": "HybridKemSecretKeyParts",
+        "fields": [
+          [
+            "securityLevel",
+            "MlKemSecurityLevel"
+          ],
+          [
+            "mlKemSecretKey",
+            "kotlin.ByteArray"
+          ],
+          [
+            "mlKemPublicKey",
+            "kotlin.ByteArray"
+          ],
+          [
+            "ecdhSeed",
+            "kotlin.ByteArray"
+          ]
+        ],
+        "secret_fields": [
+          "mlKemSecretKey",
+          "ecdhSeed"
+        ],
+        "public_fields": [
+          "mlKemPublicKey"
+        ],
+        "treatments": {}
+      },
+      {
+        "name": "HybridSigningKeyParts",
+        "fields": [
+          [
+            "parameterSet",
+            "MlDsaParameterSet"
+          ],
+          [
+            "mlDsaPublicKey",
+            "kotlin.ByteArray"
+          ],
+          [
+            "ed25519PublicKey",
+            "kotlin.ByteArray"
+          ],
+          [
+            "mlDsaSecretKey",
+            "kotlin.ByteArray"
+          ],
+          [
+            "ed25519SecretKey",
+            "kotlin.ByteArray"
+          ]
+        ],
+        "secret_fields": [
+          "mlDsaSecretKey",
+          "ed25519SecretKey"
+        ],
+        "public_fields": [
+          "mlDsaPublicKey",
+          "ed25519PublicKey"
+        ],
+        "treatments": {}
+      },
+      {
+        "name": "MemoryLockStatus",
+        "fields": [
+          [
+            "supported",
+            "kotlin.Boolean"
+          ],
+          [
+            "featureEnabled",
+            "kotlin.Boolean"
+          ],
+          [
+            "lockedBuffers",
+            "kotlin.ULong"
+          ],
+          [
+            "failedBuffers",
+            "kotlin.ULong"
+          ],
+          [
+            "lastError",
+            "kotlin.String?"
+          ]
+        ],
+        "secret_fields": [],
+        "public_fields": [],
+        "treatments": {}
+      }
+    ]
+  }
+}

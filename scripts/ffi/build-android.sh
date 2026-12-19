@@ -54,9 +54,14 @@ for i in 0 1; do
 done
 
 ffi_build_host
-mkdir -p "$out/kotlin"
-ffi_bindgen generate --no-format --language kotlin --out-dir "$out/kotlin" \
+raw="$FFI_OUT/android-raw"
+rm -rf "$raw"
+mkdir -p "$raw/kotlin" "$out/kotlin"
+ffi_bindgen generate --no-format --language kotlin --out-dir "$raw/kotlin" \
     --config "$FFI_REPO_ROOT/scripts/ffi/uniffi-android.toml" "$(ffi_host_cdylib)"
+# The shipped source is the reviewed cleanup; the build stops if the engine refuses.
+ffi_cleanup kotlin-android "$raw/kotlin/$FFI_KOTLIN_SOURCE" "$out/kotlin/$FFI_KOTLIN_SOURCE" \
+    "$FFI_OUT/receipts/kotlin-android.json"
 
 echo "wrote $out/jniLibs and $out/kotlin"
 du -sh "$out"/jniLibs/*/lib$FFI_LIB_NAME.so

@@ -1,0 +1,433 @@
+{
+  "version": 1,
+  "profile": {
+    "namespace": "latticearc_ffi",
+    "workspace": ".",
+    "observer_hook_prefix": "ffiCleanupObserve",
+    "testing": {
+      "feature": "ffi-cleanup-testing",
+      "marker_prefix": "// ffi-cleanup-testing-generation:",
+      "source_root": "latticearc-ffi/src"
+    },
+    "raw_relation": {},
+    "external_covers": {}
+  },
+  "pins": {
+    "generator": {
+      "package": "uniffi_bindgen",
+      "version": "0.33.0",
+      "checksum": "ce7d75a679688cd81f926e032fd5240319157193bbae971376cb3136e2a799f7"
+    },
+    "vendored": [],
+    "registry": [
+      {
+        "package": "askama",
+        "version": "0.16.1",
+        "checksum": "6024d73179f43f15ccd2b881bfea6fee7f3a46ec53f33b52210dea749ebebaa4"
+      },
+      {
+        "package": "askama_derive",
+        "version": "0.16.1",
+        "checksum": "071ee5ebf2138e3ad180e0aacf6940c2cab5e6d8333741d9925c7bee2b153f39"
+      },
+      {
+        "package": "askama_macros",
+        "version": "0.16.1",
+        "checksum": "643e1c7cbb6aec1d920332fe51a7c0d8219e273dcb8602db03f5263e4d16487b"
+      },
+      {
+        "package": "askama_parser",
+        "version": "0.16.1",
+        "checksum": "2c5ae75772275d268b03ab8bdccdd12117b6169ee23256942b34e46c9f476583"
+      },
+      {
+        "package": "uniffi",
+        "version": "0.33.0",
+        "checksum": "555ca4a960ec148b0448352af0e06b41c11c553c544cf729d6309ce5fc31841b"
+      },
+      {
+        "package": "uniffi_core",
+        "version": "0.33.0",
+        "checksum": "dcc9bbafb4b538edcfd917ad8d3cc3ad2475fe05d6da7992df17558421d9a9a3"
+      },
+      {
+        "package": "uniffi_internal_macros",
+        "version": "0.33.0",
+        "checksum": "7a13da6d52fb64a98183c1b6ce8b37ad01acda03c352236ee57955f2284009bc"
+      },
+      {
+        "package": "uniffi_macros",
+        "version": "0.33.0",
+        "checksum": "892e82e7b88e0867998216064a004a1588b5faa93423f3bbfcaf51a32762614e"
+      },
+      {
+        "package": "uniffi_meta",
+        "version": "0.33.0",
+        "checksum": "2e8f2f688292e9fe840229d24141e0413df248a86dd6866063c8216721b37d86"
+      },
+      {
+        "package": "uniffi_pipeline",
+        "version": "0.33.0",
+        "checksum": "368c2ee526938c4bf06dedd486713506c5453ef9fde3b66c56d9426faa6e6886"
+      }
+    ]
+  },
+  "outputs": {
+    "swift-generic": {
+      "language": "swift",
+      "reviewed_diff": "reviewed/swift-generic.diff"
+    },
+    "swift-xcframework": {
+      "language": "swift",
+      "reviewed_diff": "reviewed/swift-xcframework.diff"
+    },
+    "kotlin-jvm": {
+      "language": "kotlin",
+      "reviewed_diff": "reviewed/kotlin-jvm.diff"
+    },
+    "kotlin-android": {
+      "language": "kotlin",
+      "reviewed_diff": "reviewed/kotlin-android.diff"
+    }
+  },
+  "totals": {
+    "swift": {
+      "callbacks": 0,
+      "buffer_methods": 0,
+      "buffer_inputs": 0
+    },
+    "kotlin": {
+      "callbacks": 0,
+      "buffer_methods": 0,
+      "buffer_inputs": 0
+    }
+  },
+  "observer": {
+    "marker": "/*ffi-cleanup-observer*/",
+    "allowed_args": {
+      "swift": [
+        "span",
+        "count"
+      ],
+      "kotlin": [
+        "buffer",
+        "count"
+      ]
+    }
+  },
+  "exports": {
+    "byte_types": {
+      "swift": [
+        "Data"
+      ],
+      "kotlin": [
+        "kotlin.ByteArray"
+      ]
+    },
+    "require": {
+      "swift": {
+        "secret_return": [
+          "swift:secret_return_lift"
+        ],
+        "secret_arg": [
+          "swift:secret_arg_lower"
+        ],
+        "secret_field": [
+          "swift:secret_field_read"
+        ]
+      },
+      "kotlin": {
+        "secret_return": [
+          "kotlin:secret_return_lift"
+        ],
+        "secret_arg": [],
+        "secret_field": []
+      }
+    }
+  },
+  "treatments": {
+    "kotlin:secret_helpers": {
+      "language": "kotlin",
+      "scope": "global",
+      "covered_by": {
+        "kotlin-jvm": [
+          "region:kotlin-secret-helpers"
+        ],
+        "kotlin-android": [
+          "region:kotlin-secret-helpers"
+        ]
+      }
+    },
+    "kotlin:secret_return_lift": {
+      "language": "kotlin",
+      "scope": "global",
+      "covered_by": {
+        "kotlin-jvm": [
+          "region:kotlin-return-method_hybridkemsecretkey_export_parts",
+          "region:kotlin-return-method_hybridsigningkey_export_parts",
+          "region:kotlin-return-method_secretbytes_export_bytes",
+          "region:kotlin-return-method_streamdecryptor_open_next",
+          "region:kotlin-return-method_streamdecryptor_open_segment",
+          "region:kotlin-return-func_decrypt_hybrid"
+        ],
+        "kotlin-android": [
+          "region:kotlin-return-method_hybridkemsecretkey_export_parts",
+          "region:kotlin-return-method_hybridsigningkey_export_parts",
+          "region:kotlin-return-method_secretbytes_export_bytes",
+          "region:kotlin-return-method_streamdecryptor_open_next",
+          "region:kotlin-return-method_streamdecryptor_open_segment",
+          "region:kotlin-return-func_decrypt_hybrid"
+        ]
+      }
+    },
+    "swift:secret_arg_lower": {
+      "language": "swift",
+      "scope": "global",
+      "covered_by": {
+        "swift-generic": [
+          "region:swift-arg-constructor_hybridkemsecretkey_from_parts-parts",
+          "region:swift-arg-constructor_hybridsigningkey_from_parts-parts",
+          "region:swift-arg-constructor_secretbytes_import-bytes",
+          "region:swift-arg-method_streamencryptor_finish-lastPlaintext",
+          "region:swift-arg-method_streamencryptor_seal_segment-plaintext",
+          "region:swift-arg-func_encrypt_hybrid-plaintext"
+        ],
+        "swift-xcframework": [
+          "region:swift-arg-constructor_hybridkemsecretkey_from_parts-parts",
+          "region:swift-arg-constructor_hybridsigningkey_from_parts-parts",
+          "region:swift-arg-constructor_secretbytes_import-bytes",
+          "region:swift-arg-method_streamencryptor_finish-lastPlaintext",
+          "region:swift-arg-method_streamencryptor_seal_segment-plaintext",
+          "region:swift-arg-func_encrypt_hybrid-plaintext"
+        ]
+      }
+    },
+    "swift:secret_field_read": {
+      "language": "swift",
+      "scope": "global",
+      "covered_by": {
+        "swift-generic": [
+          "region:swift-read-HybridKemSecretKeyParts",
+          "region:swift-read-HybridSigningKeyParts"
+        ],
+        "swift-xcframework": [
+          "region:swift-read-HybridKemSecretKeyParts",
+          "region:swift-read-HybridSigningKeyParts"
+        ]
+      }
+    },
+    "swift:secret_helpers": {
+      "language": "swift",
+      "scope": "global",
+      "covered_by": {
+        "swift-generic": [
+          "region:swift-secret-helpers"
+        ],
+        "swift-xcframework": [
+          "region:swift-secret-helpers"
+        ]
+      }
+    },
+    "swift:secret_return_lift": {
+      "language": "swift",
+      "scope": "global",
+      "covered_by": {
+        "swift-generic": [
+          "region:swift-return-method_hybridkemsecretkey_export_parts",
+          "region:swift-return-method_hybridsigningkey_export_parts",
+          "region:swift-return-method_secretbytes_export_bytes",
+          "region:swift-return-method_streamdecryptor_open_next",
+          "region:swift-return-method_streamdecryptor_open_segment",
+          "region:swift-return-func_decrypt_hybrid"
+        ],
+        "swift-xcframework": [
+          "region:swift-return-method_hybridkemsecretkey_export_parts",
+          "region:swift-return-method_hybridsigningkey_export_parts",
+          "region:swift-return-method_secretbytes_export_bytes",
+          "region:swift-return-method_streamdecryptor_open_next",
+          "region:swift-return-method_streamdecryptor_open_segment",
+          "region:swift-return-func_decrypt_hybrid"
+        ]
+      }
+    }
+  },
+  "unimplemented_treatments": [],
+  "regions": [
+    {
+      "id": "swift-secret-helpers",
+      "language": "swift",
+      "scope": "global",
+      "treatment": "swift:secret_helpers",
+      "raw": "          return RustBuffer(bytes: writer)\n    }\n}\n// An error type for FFI errors.",
+      "final": "          return RustBuffer(bytes: writer)\n    }\n}\n\n// Secret-carrying buffers, as listed in the cleanup policy. A secret return is read straight from the Rust buffer, which is\n// zeroed and freed on every path; a secret field is copied once, into the value handed to the caller, with no scratch\n// array; a secret argument is written into a scratch array reserved at its exact size, so it never grows and leaves an\n// unwiped copy behind, and the scratch is zeroed once Rust holds its own copy.\nfileprivate func uniffiWipeBytes(_ span: UnsafeMutableRawBufferPointer) {\n    guard let base = span.baseAddress, span.count > 0 else { return }\n    _ = memset_s(base, span.count, 0, span.count)\n}\n\nfileprivate func uniffiWipeSecret(_ span: UnsafeMutableRawBufferPointer, _ count: Int) {\n    ffiCleanupObserveBeforeWipe(span, count) /*ffi-cleanup-observer*/\n    uniffiWipeBytes(span)\n    ffiCleanupObserveAfterWipe(span, count) /*ffi-cleanup-observer*/\n}\n\nfileprivate func uniffiLiftSecret<C: FfiConverterRustBuffer>(_ converter: C.Type, _ buf: RustBuffer) throws -> C.SwiftType {\n    defer {\n        if let data = buf.data, buf.len > 0 {\n            uniffiWipeSecret(UnsafeMutableRawBufferPointer(start: data, count: Int(buf.len)), Int(buf.len))\n        }\n        buf.deallocate()\n    }\n    var reader = createReader(data: Data(rustBuffer: buf))\n    let value = try converter.read(from: &reader)\n    if hasRemaining(reader) {\n        throw UniffiInternalError.incompleteData\n    }\n    return value\n}\n\nfileprivate func uniffiLowerSecret<C: FfiConverterRustBuffer>(_ converter: C.Type, _ value: C.SwiftType, size: Int) -> RustBuffer {\n    var writer = createWriter()\n    writer.reserveCapacity(size)\n    converter.write(value, into: &writer)\n    defer {\n        writer.withUnsafeMutableBytes { uniffiWipeSecret($0, size) }\n    }\n    return RustBuffer(bytes: writer)\n}\n\nfileprivate func uniffiReadSecretData(from reader: inout (data: Data, offset: Data.Index)) throws -> Data {\n    let len: Int32 = try readInt(&reader)\n    guard len >= 0, reader.data.count - reader.offset >= Int(len) else {\n        throw UniffiInternalError.bufferOverflow\n    }\n    let range = reader.offset..<(reader.offset + Int(len))\n    var value = Data(count: Int(len))\n    value.withUnsafeMutableBytes { target in\n        reader.data.copyBytes(to: target.bindMemory(to: UInt8.self), from: range)\n    }\n    reader.offset = range.upperBound\n    return value\n}\n\nfileprivate struct FfiConverterSecretData: FfiConverterRustBuffer {\n    typealias SwiftType = Data\n\n    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> Data {\n        return try uniffiReadSecretData(from: &buf)\n    }\n\n    public static func write(_ value: Data, into buf: inout [UInt8]) {\n        FfiConverterData.write(value, into: &buf)\n    }\n}\n// An error type for FFI errors."
+    },
+    {
+      "id": "kotlin-secret-helpers",
+      "language": "kotlin",
+      "scope": "global",
+      "treatment": "kotlin:secret_helpers",
+      "raw": "    override fun lower(value: KotlinType) = lowerIntoRustBuffer(value)\n}\n// A handful of classes and functions to support the generated data structures.\n// This would be a good candidate for isolating in its own ffi-support lib.\n",
+      "final": "    override fun lower(value: KotlinType) = lowerIntoRustBuffer(value)\n}\n\n// Secret-carrying buffers, as listed in the cleanup policy: a secret return is zeroed in Rust memory before it is freed, on\n// every path. A secret argument needs no foreign cleanup: it is written straight into the Rust-owned buffer.\ninternal fun uniffiWipeSecret(buffer: Pointer, count: Long) {\n    ffiCleanupObserveBeforeWipe(buffer, count) /*ffi-cleanup-observer*/\n    buffer.setMemory(0, count, 0.toByte())\n    ffiCleanupObserveAfterWipe(buffer, count) /*ffi-cleanup-observer*/\n}\n\ninternal fun <T> uniffiLiftSecret(converter: FfiConverterRustBuffer<T>, rbuf: RustBuffer.ByValue): T {\n    try {\n        val byteBuf = rbuf.asByteBuffer()!!\n        val item = converter.read(byteBuf)\n        if (byteBuf.hasRemaining()) {\n            throw RuntimeException(\"junk remaining in buffer after lifting, something is very wrong!!\")\n        }\n        return item\n    } finally {\n        val data = rbuf.data\n        if (data != null && rbuf.len > 0) {\n            uniffiWipeSecret(data, rbuf.len)\n        }\n        RustBuffer.free(rbuf)\n    }\n}\n// A handful of classes and functions to support the generated data structures.\n// This would be a good candidate for isolating in its own ffi-support lib.\n"
+    },
+    {
+      "id": "swift-read-HybridKemSecretKeyParts",
+      "language": "swift",
+      "scope": "global",
+      "treatment": "swift:secret_field_read",
+      "raw": "            try HybridKemSecretKeyParts(\n                securityLevel: FfiConverterTypeMlKemSecurityLevel.read(from: &buf), \n                mlKemSecretKey: FfiConverterData.read(from: &buf), \n                mlKemPublicKey: FfiConverterData.read(from: &buf), \n                ecdhSeed: FfiConverterData.read(from: &buf)\n        )\n",
+      "final": "            try HybridKemSecretKeyParts(\n                securityLevel: FfiConverterTypeMlKemSecurityLevel.read(from: &buf), \n                mlKemSecretKey: uniffiReadSecretData(from: &buf), \n                mlKemPublicKey: FfiConverterData.read(from: &buf), \n                ecdhSeed: uniffiReadSecretData(from: &buf)\n        )\n"
+    },
+    {
+      "id": "swift-read-HybridSigningKeyParts",
+      "language": "swift",
+      "scope": "global",
+      "treatment": "swift:secret_field_read",
+      "raw": "            try HybridSigningKeyParts(\n                parameterSet: FfiConverterTypeMlDsaParameterSet.read(from: &buf), \n                mlDsaPublicKey: FfiConverterData.read(from: &buf), \n                ed25519PublicKey: FfiConverterData.read(from: &buf), \n                mlDsaSecretKey: FfiConverterData.read(from: &buf), \n                ed25519SecretKey: FfiConverterData.read(from: &buf)\n        )\n",
+      "final": "            try HybridSigningKeyParts(\n                parameterSet: FfiConverterTypeMlDsaParameterSet.read(from: &buf), \n                mlDsaPublicKey: FfiConverterData.read(from: &buf), \n                ed25519PublicKey: FfiConverterData.read(from: &buf), \n                mlDsaSecretKey: uniffiReadSecretData(from: &buf), \n                ed25519SecretKey: uniffiReadSecretData(from: &buf)\n        )\n"
+    },
+    {
+      "id": "swift-arg-constructor_hybridkemsecretkey_from_parts-parts",
+      "language": "swift",
+      "scope": "global",
+      "treatment": "swift:secret_arg_lower",
+      "raw": "    uniffi_latticearc_ffi_fn_constructor_hybridkemsecretkey_from_parts(\n        FfiConverterTypeHybridKemSecretKeyParts_lower(parts)",
+      "final": "    uniffi_latticearc_ffi_fn_constructor_hybridkemsecretkey_from_parts(\n        uniffiLowerSecret(FfiConverterTypeHybridKemSecretKeyParts.self, parts, size: 4 + (4 + parts.mlKemSecretKey.count) + (4 + parts.mlKemPublicKey.count) + (4 + parts.ecdhSeed.count))"
+    },
+    {
+      "id": "swift-return-method_hybridkemsecretkey_export_parts",
+      "language": "swift",
+      "scope": "global",
+      "treatment": "swift:secret_return_lift",
+      "raw": "    return try  FfiConverterTypeHybridKemSecretKeyParts_lift(try rustCallWithError(FfiConverterTypeLatticeArcError_lift) {\n        uniffiCallStatus in\n    uniffi_latticearc_ffi_fn_method_hybridkemsecretkey_export_parts(",
+      "final": "    return try  uniffiLiftSecret(FfiConverterTypeHybridKemSecretKeyParts.self, try rustCallWithError(FfiConverterTypeLatticeArcError_lift) {\n        uniffiCallStatus in\n    uniffi_latticearc_ffi_fn_method_hybridkemsecretkey_export_parts("
+    },
+    {
+      "id": "swift-arg-constructor_hybridsigningkey_from_parts-parts",
+      "language": "swift",
+      "scope": "global",
+      "treatment": "swift:secret_arg_lower",
+      "raw": "    uniffi_latticearc_ffi_fn_constructor_hybridsigningkey_from_parts(\n        FfiConverterTypeHybridSigningKeyParts_lower(parts)",
+      "final": "    uniffi_latticearc_ffi_fn_constructor_hybridsigningkey_from_parts(\n        uniffiLowerSecret(FfiConverterTypeHybridSigningKeyParts.self, parts, size: 4 + (4 + parts.mlDsaPublicKey.count) + (4 + parts.ed25519PublicKey.count) + (4 + parts.mlDsaSecretKey.count) + (4 + parts.ed25519SecretKey.count))"
+    },
+    {
+      "id": "swift-return-method_hybridsigningkey_export_parts",
+      "language": "swift",
+      "scope": "global",
+      "treatment": "swift:secret_return_lift",
+      "raw": "    return try!  FfiConverterTypeHybridSigningKeyParts_lift(try! rustCall() {\n        uniffiCallStatus in\n    uniffi_latticearc_ffi_fn_method_hybridsigningkey_export_parts(",
+      "final": "    return try!  uniffiLiftSecret(FfiConverterTypeHybridSigningKeyParts.self, try! rustCall() {\n        uniffiCallStatus in\n    uniffi_latticearc_ffi_fn_method_hybridsigningkey_export_parts("
+    },
+    {
+      "id": "swift-arg-constructor_secretbytes_import-bytes",
+      "language": "swift",
+      "scope": "global",
+      "treatment": "swift:secret_arg_lower",
+      "raw": "    uniffi_latticearc_ffi_fn_constructor_secretbytes_import(\n        FfiConverterData.lower(bytes)",
+      "final": "    uniffi_latticearc_ffi_fn_constructor_secretbytes_import(\n        uniffiLowerSecret(FfiConverterData.self, bytes, size: 4 + bytes.count)"
+    },
+    {
+      "id": "swift-return-method_secretbytes_export_bytes",
+      "language": "swift",
+      "scope": "global",
+      "treatment": "swift:secret_return_lift",
+      "raw": "    return try!  FfiConverterData.lift(try! rustCall() {\n        uniffiCallStatus in\n    uniffi_latticearc_ffi_fn_method_secretbytes_export_bytes(",
+      "final": "    return try!  uniffiLiftSecret(FfiConverterSecretData.self, try! rustCall() {\n        uniffiCallStatus in\n    uniffi_latticearc_ffi_fn_method_secretbytes_export_bytes("
+    },
+    {
+      "id": "swift-return-method_streamdecryptor_open_next",
+      "language": "swift",
+      "scope": "global",
+      "treatment": "swift:secret_return_lift",
+      "raw": "    return try  FfiConverterData.lift(try rustCallWithError(FfiConverterTypeLatticeArcError_lift) {\n        uniffiCallStatus in\n    uniffi_latticearc_ffi_fn_method_streamdecryptor_open_next(",
+      "final": "    return try  uniffiLiftSecret(FfiConverterSecretData.self, try rustCallWithError(FfiConverterTypeLatticeArcError_lift) {\n        uniffiCallStatus in\n    uniffi_latticearc_ffi_fn_method_streamdecryptor_open_next("
+    },
+    {
+      "id": "swift-return-method_streamdecryptor_open_segment",
+      "language": "swift",
+      "scope": "global",
+      "treatment": "swift:secret_return_lift",
+      "raw": "    return try  FfiConverterData.lift(try rustCallWithError(FfiConverterTypeLatticeArcError_lift) {\n        uniffiCallStatus in\n    uniffi_latticearc_ffi_fn_method_streamdecryptor_open_segment(",
+      "final": "    return try  uniffiLiftSecret(FfiConverterSecretData.self, try rustCallWithError(FfiConverterTypeLatticeArcError_lift) {\n        uniffiCallStatus in\n    uniffi_latticearc_ffi_fn_method_streamdecryptor_open_segment("
+    },
+    {
+      "id": "swift-arg-method_streamencryptor_finish-lastPlaintext",
+      "language": "swift",
+      "scope": "global",
+      "treatment": "swift:secret_arg_lower",
+      "raw": "    uniffi_latticearc_ffi_fn_method_streamencryptor_finish(\n            self.uniffiCloneHandle(),\n        FfiConverterData.lower(lastPlaintext)",
+      "final": "    uniffi_latticearc_ffi_fn_method_streamencryptor_finish(\n            self.uniffiCloneHandle(),\n        uniffiLowerSecret(FfiConverterData.self, lastPlaintext, size: 4 + lastPlaintext.count)"
+    },
+    {
+      "id": "swift-arg-method_streamencryptor_seal_segment-plaintext",
+      "language": "swift",
+      "scope": "global",
+      "treatment": "swift:secret_arg_lower",
+      "raw": "    uniffi_latticearc_ffi_fn_method_streamencryptor_seal_segment(\n            self.uniffiCloneHandle(),\n        FfiConverterData.lower(plaintext)",
+      "final": "    uniffi_latticearc_ffi_fn_method_streamencryptor_seal_segment(\n            self.uniffiCloneHandle(),\n        uniffiLowerSecret(FfiConverterData.self, plaintext, size: 4 + plaintext.count)"
+    },
+    {
+      "id": "swift-return-func_decrypt_hybrid",
+      "language": "swift",
+      "scope": "global",
+      "treatment": "swift:secret_return_lift",
+      "raw": "    return try  FfiConverterData.lift(try rustCallWithError(FfiConverterTypeLatticeArcError_lift) {\n        uniffiCallStatus in\n    uniffi_latticearc_ffi_fn_func_decrypt_hybrid(",
+      "final": "    return try  uniffiLiftSecret(FfiConverterSecretData.self, try rustCallWithError(FfiConverterTypeLatticeArcError_lift) {\n        uniffiCallStatus in\n    uniffi_latticearc_ffi_fn_func_decrypt_hybrid("
+    },
+    {
+      "id": "swift-arg-func_encrypt_hybrid-plaintext",
+      "language": "swift",
+      "scope": "global",
+      "treatment": "swift:secret_arg_lower",
+      "raw": "    uniffi_latticearc_ffi_fn_func_encrypt_hybrid(\n        FfiConverterTypeHybridKemPublicKey_lower(publicKey),\n        FfiConverterData.lower(plaintext)",
+      "final": "    uniffi_latticearc_ffi_fn_func_encrypt_hybrid(\n        FfiConverterTypeHybridKemPublicKey_lower(publicKey),\n        uniffiLowerSecret(FfiConverterData.self, plaintext, size: 4 + plaintext.count)"
+    },
+    {
+      "id": "kotlin-return-method_hybridkemsecretkey_export_parts",
+      "language": "kotlin",
+      "scope": "global",
+      "treatment": "kotlin:secret_return_lift",
+      "raw": "            return FfiConverterTypeHybridKemSecretKeyParts.lift(\n    callWithHandle {\n    uniffiRustCallWithError(LatticeArcException) { _status ->\n    UniffiLib.uniffi_latticearc_ffi_fn_method_hybridkemsecretkey_export_parts(",
+      "final": "            return uniffiLiftSecret(FfiConverterTypeHybridKemSecretKeyParts,\n    callWithHandle {\n    uniffiRustCallWithError(LatticeArcException) { _status ->\n    UniffiLib.uniffi_latticearc_ffi_fn_method_hybridkemsecretkey_export_parts("
+    },
+    {
+      "id": "kotlin-return-method_hybridsigningkey_export_parts",
+      "language": "kotlin",
+      "scope": "global",
+      "treatment": "kotlin:secret_return_lift",
+      "raw": "            return FfiConverterTypeHybridSigningKeyParts.lift(\n    callWithHandle {\n    uniffiRustCall() { _status ->\n    UniffiLib.uniffi_latticearc_ffi_fn_method_hybridsigningkey_export_parts(",
+      "final": "            return uniffiLiftSecret(FfiConverterTypeHybridSigningKeyParts,\n    callWithHandle {\n    uniffiRustCall() { _status ->\n    UniffiLib.uniffi_latticearc_ffi_fn_method_hybridsigningkey_export_parts("
+    },
+    {
+      "id": "kotlin-return-method_secretbytes_export_bytes",
+      "language": "kotlin",
+      "scope": "global",
+      "treatment": "kotlin:secret_return_lift",
+      "raw": "            return FfiConverterByteArray.lift(\n    callWithHandle {\n    uniffiRustCall() { _status ->\n    UniffiLib.uniffi_latticearc_ffi_fn_method_secretbytes_export_bytes(",
+      "final": "            return uniffiLiftSecret(FfiConverterByteArray,\n    callWithHandle {\n    uniffiRustCall() { _status ->\n    UniffiLib.uniffi_latticearc_ffi_fn_method_secretbytes_export_bytes("
+    },
+    {
+      "id": "kotlin-return-method_streamdecryptor_open_next",
+      "language": "kotlin",
+      "scope": "global",
+      "treatment": "kotlin:secret_return_lift",
+      "raw": "            return FfiConverterByteArray.lift(\n    callWithHandle {\n    uniffiRustCallWithError(LatticeArcException) { _status ->\n    UniffiLib.uniffi_latticearc_ffi_fn_method_streamdecryptor_open_next(",
+      "final": "            return uniffiLiftSecret(FfiConverterByteArray,\n    callWithHandle {\n    uniffiRustCallWithError(LatticeArcException) { _status ->\n    UniffiLib.uniffi_latticearc_ffi_fn_method_streamdecryptor_open_next("
+    },
+    {
+      "id": "kotlin-return-method_streamdecryptor_open_segment",
+      "language": "kotlin",
+      "scope": "global",
+      "treatment": "kotlin:secret_return_lift",
+      "raw": "            return FfiConverterByteArray.lift(\n    callWithHandle {\n    uniffiRustCallWithError(LatticeArcException) { _status ->\n    UniffiLib.uniffi_latticearc_ffi_fn_method_streamdecryptor_open_segment(",
+      "final": "            return uniffiLiftSecret(FfiConverterByteArray,\n    callWithHandle {\n    uniffiRustCallWithError(LatticeArcException) { _status ->\n    UniffiLib.uniffi_latticearc_ffi_fn_method_streamdecryptor_open_segment("
+    },
+    {
+      "id": "kotlin-return-func_decrypt_hybrid",
+      "language": "kotlin",
+      "scope": "global",
+      "treatment": "kotlin:secret_return_lift",
+      "raw": "            return FfiConverterByteArray.lift(\n    uniffiRustCallWithError(LatticeArcException) { _status ->\n    UniffiLib.uniffi_latticearc_ffi_fn_func_decrypt_hybrid(",
+      "final": "            return uniffiLiftSecret(FfiConverterByteArray,\n    uniffiRustCallWithError(LatticeArcException) { _status ->\n    UniffiLib.uniffi_latticearc_ffi_fn_func_decrypt_hybrid("
+    }
+  ]
+}

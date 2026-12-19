@@ -39,3 +39,23 @@ echo "compiling the bindings and the sample"
 echo "running the sample"
 "$JAVA" -ea --enable-native-access=ALL-UNNAMED -cp "$build/latticearc-sample.jar:$JNA_JAR" \
     "-Djna.library.path=$libdir" MainKt
+
+# The cleanup check: the observer build of the same bindings (the reviewed cleanup plus hooks that record each wipe) and a
+# program that calls every secret-carrying entry point. It fails unless each wipe the cleanup inventory lists fired.
+check="$FFI_OUT/kotlin-cleanup-check"
+rm -rf "$check"
+mkdir -p "$check/observer"
+ffi_cleanup_observer kotlin-jvm "$bindings/raw/kotlin/$FFI_KOTLIN_SOURCE" "$check/observer/$FFI_LIB_NAME.kt"
+
+echo "compiling the observer build and the cleanup check"
+"$KOTLINC" -Werror -include-runtime \
+    -classpath "$JNA_JAR" \
+    -d "$check/cleanup-check.jar" \
+    "$check/observer/$FFI_LIB_NAME.kt" \
+    "$FFI_REPO_ROOT/scripts/ffi/ffi-cleanup/observer/Observer.kt" \
+    "$FFI_CRATE/samples/kotlin/CleanupCheck.kt"
+
+echo "running the cleanup check"
+"$JAVA" -ea --enable-native-access=ALL-UNNAMED -cp "$check/cleanup-check.jar:$JNA_JAR" \
+    "-Djna.library.path=$libdir" CleanupCheckKt | tee "$check/output.txt"
+ffi_cleanup_compare kotlin-jvm "$check/output.txt"

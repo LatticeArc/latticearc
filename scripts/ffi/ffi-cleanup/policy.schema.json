@@ -1,0 +1,288 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/LatticeArc/latticearc/scripts/ffi/ffi-cleanup/policy.schema.json",
+  "title": "ffi_cleanup policy",
+  "description": "Structure of a native-cleanup policy read by scripts/ffi/ffi_cleanup.py. The engine checks every rule here and more (coverage, placement, ratchet, inventory equality); this schema documents the shape and lets the unit tests check the shipped policies against it.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "profile", "pins", "outputs", "totals", "observer", "treatments", "unimplemented_treatments", "regions"],
+  "properties": {
+    "version": {"const": 1},
+    "profile": {
+      "description": "Product settings. Every key is required; an unknown key refuses.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["namespace", "workspace", "observer_hook_prefix", "testing", "raw_relation", "external_covers"],
+      "properties": {
+        "namespace": {"type": "string", "pattern": "^[a-z][a-z0-9_]*$", "description": "UniFFI namespace; scaffolding symbols are uniffi_<namespace>_*."},
+        "workspace": {"type": "string", "description": "Directory, relative to --repo, whose Cargo.lock carries the pins."},
+        "observer_hook_prefix": {"type": "string", "pattern": "^[A-Za-z][A-Za-z0-9]*$"},
+        "testing": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["feature", "marker_prefix", "source_root"],
+          "properties": {
+            "feature": {"type": "string", "minLength": 1},
+            "marker_prefix": {"type": "string", "pattern": "^// "},
+            "source_root": {"type": "string", "minLength": 1}
+          }
+        },
+        "raw_relation": {"type": "object", "description": "Optional raw -> input prestep per language; empty when the generator output is the input."},
+        "external_covers": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["treatment", "outputs", "call", "definition"],
+            "properties": {
+              "treatment": {"type": "string"},
+              "outputs": {"type": "array", "items": {"type": "string"}, "minItems": 1},
+              "call": {"type": "string", "pattern": "\\($"},
+              "definition": {"type": "string"}
+            }
+          }
+        }
+      }
+    },
+    "pins": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["generator", "vendored"],
+      "properties": {
+        "generator": {"$ref": "#/$defs/registryPin"},
+        "registry": {"type": "array", "items": {"$ref": "#/$defs/registryPin"}},
+        "vendored": {
+          "type": "array",
+          "items": {
+            "oneOf": [
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["package", "version", "path", "tree_sha256"],
+                "properties": {
+                  "package": {"type": "string"}, "version": {"type": "string"}, "path": {"type": "string"},
+                  "tree_sha256": {"$ref": "#/$defs/sha256"}
+                }
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["package", "version", "path", "patch", "patch_sha256", "provenance", "provenance_key"],
+                "properties": {
+                  "package": {"type": "string"}, "version": {"type": "string"}, "path": {"type": "string"},
+                  "patch": {"type": "string"}, "patch_sha256": {"$ref": "#/$defs/sha256"},
+                  "provenance": {"type": "string"}, "provenance_key": {"type": "string"}
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    "outputs": {
+      "description": "Each generated file the build ships, by name, with its reviewed diff (relative to the policy directory).",
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["language", "reviewed_diff"],
+        "properties": {
+          "language": {"$ref": "#/$defs/language"},
+          "reviewed_diff": {"type": "string", "pattern": "\\.diff$"}
+        }
+      }
+    },
+    "totals": {
+      "description": "Callback and buffer counts per language. Zero callbacks is accepted only when declared here.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "swift": {"$ref": "#/$defs/totals"},
+        "kotlin": {"$ref": "#/$defs/totals"}
+      }
+    },
+    "observer": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["marker", "allowed_args"],
+      "properties": {
+        "marker": {"type": "string", "pattern": "^/\\*.*\\*/$"},
+        "allowed_args": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "swift": {"type": "array", "items": {"type": "string"}},
+            "kotlin": {"type": "array", "items": {"type": "string"}}
+          }
+        }
+      }
+    },
+    "exports": {
+      "description": "Secret-carrying exported functions, constructors, methods and records, and the treatments each must carry.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["byte_types", "require"],
+      "properties": {
+        "byte_types": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["swift", "kotlin"],
+          "properties": {
+            "swift": {"type": "array", "items": {"type": "string", "minLength": 1}, "minItems": 1},
+            "kotlin": {"type": "array", "items": {"type": "string", "minLength": 1}, "minItems": 1}
+          }
+        },
+        "require": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["swift", "kotlin"],
+          "properties": {
+            "swift": {"$ref": "#/$defs/exportRequire"},
+            "kotlin": {"$ref": "#/$defs/exportRequire"}
+          }
+        }
+      }
+    },
+    "treatments": {
+      "description": "Registry of treatment tags (<language>:<name>) and where each is applied.",
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["language", "scope", "covered_by"],
+        "properties": {
+          "language": {"$ref": "#/$defs/language"},
+          "scope": {"$ref": "#/$defs/scope"},
+          "covered_by": {
+            "oneOf": [
+              {"type": "null"},
+              {
+                "type": "object",
+                "additionalProperties": {
+                  "oneOf": [
+                    {"$ref": "#/$defs/coverReference"},
+                    {"type": "array", "items": {"$ref": "#/$defs/coverReference"}, "minItems": 1}
+                  ]
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    "unimplemented_treatments": {"type": "array", "items": {"type": "string"}},
+    "regions": {
+      "description": "Exact raw -> final replacements. All regions of an output are found raw, or all final; anything else refuses.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "language", "scope", "treatment", "raw", "final"],
+        "properties": {
+          "id": {"type": "string", "minLength": 1},
+          "language": {"$ref": "#/$defs/language"},
+          "scope": {"$ref": "#/$defs/scope"},
+          "treatment": {"type": "string"},
+          "raw": {"type": "string", "minLength": 1},
+          "final": {"type": "string"},
+          "anchor": {"type": "string"},
+          "outputs": {"type": "array", "items": {"type": "string"}},
+          "allow_empty": {"type": "boolean"}
+        }
+      }
+    },
+    "interface_additions": {
+      "description": "FFI symbols a region may add, per language, bound to the regions that use them and a use count.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "swift": {"$ref": "#/$defs/interfaceAdditions"},
+        "kotlin": {"$ref": "#/$defs/interfaceAdditions"}
+      }
+    },
+    "ffi_types": {
+      "description": "Accepted FFI argument and return-slot types of callback methods, per language.",
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["args", "out"],
+        "properties": {
+          "args": {"type": "array", "items": {"type": "string"}},
+          "out": {"type": "array", "items": {"type": "string"}}
+        }
+      }
+    },
+    "testing_scope": {
+      "description": "Test-only callbacks a testing generation may carry unchanged; such output is never installable.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["feature", "marker", "items"],
+      "properties": {
+        "feature": {"type": "string"},
+        "marker": {"type": "string"},
+        "items": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["trait", "method", "shapes", "source"],
+            "properties": {
+              "trait": {"type": "string"}, "method": {"type": "string"}, "shapes": {"type": "object"}, "source": {"type": "string"}
+            }
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "language": {"enum": ["swift", "kotlin"]},
+    "scope": {"enum": ["global", "callback", "arg"]},
+    "coverReference": {"type": "string", "pattern": "^(region|external):.+$"},
+    "registryPin": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["package", "version", "checksum"],
+      "properties": {
+        "package": {"type": "string", "pattern": "^[A-Za-z0-9_-]+$"},
+        "version": {"type": "string", "minLength": 1},
+        "checksum": {"$ref": "#/$defs/sha256"}
+      }
+    },
+    "totals": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["callbacks", "buffer_methods", "buffer_inputs"],
+      "properties": {
+        "callbacks": {"type": "integer", "minimum": 0},
+        "buffer_methods": {"type": "integer", "minimum": 0},
+        "buffer_inputs": {"type": "integer", "minimum": 0}
+      }
+    },
+    "exportRequire": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["secret_return", "secret_arg", "secret_field"],
+      "properties": {
+        "secret_return": {"type": "array", "items": {"type": "string"}},
+        "secret_arg": {"type": "array", "items": {"type": "string"}},
+        "secret_field": {"type": "array", "items": {"type": "string"}}
+      }
+    },
+    "interfaceAdditions": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["regions", "count"],
+        "properties": {
+          "regions": {"type": "array", "items": {"type": "string"}, "minItems": 1},
+          "count": {"type": "integer", "minimum": 1}
+        }
+      }
+    }
+  }
+}

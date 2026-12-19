@@ -44,3 +44,31 @@ echo "compiling the sample"
 
 echo "running the sample"
 DYLD_LIBRARY_PATH="$build:$libdir" "$build/sample"
+
+# The cleanup check: the observer build of the same bindings (the reviewed cleanup plus hooks that record each wipe) and a
+# program that calls every secret-carrying entry point. It fails unless each wipe the cleanup inventory lists fired.
+check="$FFI_OUT/swift-cleanup-check"
+rm -rf "$check"
+mkdir -p "$check/observer"
+ffi_cleanup_observer swift-generic "$bindings/raw/swift/$FFI_SWIFT_SOURCE" "$check/observer/$FFI_SWIFT_SOURCE"
+
+echo "compiling the observer build and the cleanup check"
+(cd "$check" && swiftc \
+    -module-cache-path "$check/ModuleCache" \
+    -emit-module -emit-module-path "$check/$FFI_SWIFT_MODULE.swiftmodule" \
+    -emit-library -o "$check/lib$FFI_SWIFT_MODULE.dylib" \
+    -module-name "$FFI_SWIFT_MODULE" \
+    -Xcc -fmodule-map-file="$modulemap" \
+    -I "$bindings/swift" -L "$libdir" "-l$FFI_LIB_NAME" \
+    "$check/observer/$FFI_SWIFT_SOURCE" "$FFI_REPO_ROOT/scripts/ffi/ffi-cleanup/observer/Observer.swift")
+(cd "$check" && swiftc \
+    -module-cache-path "$check/ModuleCache" \
+    -o "$check/cleanup-check" \
+    -Xcc -fmodule-map-file="$modulemap" \
+    -I "$check" -I "$bindings/swift" \
+    -L "$check" "-l$FFI_SWIFT_MODULE" -L "$libdir" "-l$FFI_LIB_NAME" \
+    "$FFI_CRATE/samples/swift/cleanup_check.swift")
+
+echo "running the cleanup check"
+DYLD_LIBRARY_PATH="$check:$libdir" "$check/cleanup-check" | tee "$check/output.txt"
+ffi_cleanup_compare swift-generic "$check/output.txt"

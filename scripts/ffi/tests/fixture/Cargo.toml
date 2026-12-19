@@ -1,0 +1,21 @@
+# Synthetic UniFFI crate for the ffi_cleanup tests: one of each binding shape the engine checks. Its own workspace, so the
+# repository workspace never builds it; scripts/ffi/tests/fixture/regenerate.sh rebuilds the checked-in raw bindings.
+[package]
+name = "ffi-cleanup-fixture"
+version = "0.0.0"
+edition = "2024"
+publish = false
+license = "Apache-2.0"
+
+[lib]
+name = "ffi_cleanup_fixture"
+crate-type = ["cdylib"]
+
+[[bin]]
+name = "uniffi-bindgen"
+path = "src/bin/uniffi-bindgen.rs"
+
+[dependencies]
+uniffi = { version = "=0.33.0", features = ["cli"] }
+
+[workspace]

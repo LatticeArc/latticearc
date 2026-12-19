@@ -1,0 +1,118 @@
+--- a
++++ b
+@@ -278,6 +278,70 @@
+           var writer = createWriter()
+           write(value, into: &writer)
+           return RustBuffer(bytes: writer)
++    }
++}
++
++// Secret-carrying buffers, as listed in the cleanup policy. A secret return is read straight from the Rust buffer, which is
++// zeroed and freed on every path; a secret field is copied once, into the value handed to the caller, with no scratch
++// array; a secret argument is written into a scratch array reserved at its exact size, so it never grows and leaves an
++// unwiped copy behind, and the scratch is zeroed once Rust holds its own copy.
++fileprivate func uniffiWipeBytes(_ span: UnsafeMutableRawBufferPointer) {
++    guard let base = span.baseAddress, span.count > 0 else { return }
++    _ = memset_s(base, span.count, 0, span.count)
++}
++
++fileprivate func uniffiWipeSecret(_ span: UnsafeMutableRawBufferPointer, _ count: Int) {
++    uniffiWipeBytes(span)
++}
++
++fileprivate func uniffiLiftSecret<C: FfiConverterRustBuffer>(_ converter: C.Type, _ buf: RustBuffer) throws -> C.SwiftType {
++    defer {
++        if let data = buf.data, buf.len > 0 {
++            uniffiWipeSecret(UnsafeMutableRawBufferPointer(start: data, count: Int(buf.len)), Int(buf.len))
++        }
++        buf.deallocate()
++    }
++    var reader = createReader(data: Data(rustBuffer: buf))
++    let value = try converter.read(from: &reader)
++    if hasRemaining(reader) {
++        throw UniffiInternalError.incompleteData
++    }
++    return value
++}
++
++fileprivate func uniffiLowerSecret<C: FfiConverterRustBuffer>(_ converter: C.Type, _ value: C.SwiftType, size: Int) -> RustBuffer {
++    var writer = createWriter()
++    writer.reserveCapacity(size)
++    converter.write(value, into: &writer)
++    defer {
++        writer.withUnsafeMutableBytes { uniffiWipeSecret($0, size) }
++    }
++    return RustBuffer(bytes: writer)
++}
++
++fileprivate func uniffiReadSecretData(from reader: inout (data: Data, offset: Data.Index)) throws -> Data {
++    let len: Int32 = try readInt(&reader)
++    guard len >= 0, reader.data.count - reader.offset >= Int(len) else {
++        throw UniffiInternalError.bufferOverflow
++    }
++    let range = reader.offset..<(reader.offset + Int(len))
++    var value = Data(count: Int(len))
++    value.withUnsafeMutableBytes { target in
++        reader.data.copyBytes(to: target.bindMemory(to: UInt8.self), from: range)
++    }
++    reader.offset = range.upperBound
++    return value
++}
++
++fileprivate struct FfiConverterSecretData: FfiConverterRustBuffer {
++    typealias SwiftType = Data
++
++    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> Data {
++        return try uniffiReadSecretData(from: &buf)
++    }
++
++    public static func write(_ value: Data, into buf: inout [UInt8]) {
++        FfiConverterData.write(value, into: &buf)
+     }
+ }
+ // An error type for FFI errors. These errors occur at the UniFFI level, not
+@@ -644,7 +708,7 @@
+     return try!  FfiConverterTypeSecret_lift(try! rustCall() {
+         uniffiCallStatus in
+     uniffi_ffi_cleanup_fixture_fn_constructor_secret_from_bytes(
+-        FfiConverterData.lower(bytes),uniffiCallStatus
++        uniffiLowerSecret(FfiConverterData.self, bytes, size: 4 + bytes.count),uniffiCallStatus
+     )
+ })
+ }
+@@ -655,7 +719,7 @@
+      * Hands the secret bytes back.
+      */
+ open func reveal() -> Data  {
+-    return try!  FfiConverterData.lift(try! rustCall() {
++    return try!  uniffiLiftSecret(FfiConverterSecretData.self, try! rustCall() {
+         uniffiCallStatus in
+     uniffi_ffi_cleanup_fixture_fn_method_secret_reveal(
+             self.uniffiCloneHandle(),uniffiCallStatus
+@@ -757,7 +821,7 @@
+             try KeyParts(
+                 label: FfiConverterString.read(from: &buf), 
+                 publicKey: FfiConverterData.read(from: &buf), 
+-                secretKey: FfiConverterData.read(from: &buf)
++                secretKey: uniffiReadSecretData(from: &buf)
+         )
+     }
+ 
+@@ -800,7 +864,7 @@
+     return try!  FfiConverterTypeSecret_lift(try! rustCall() {
+         uniffiCallStatus in
+     uniffi_ffi_cleanup_fixture_fn_func_join(
+-        FfiConverterTypeKeyParts_lower(parts),uniffiCallStatus
++        uniffiLowerSecret(FfiConverterTypeKeyParts.self, parts, size: (4 + parts.label.utf8.count) + (4 + parts.publicKey.count) + (4 + parts.secretKey.count)),uniffiCallStatus
+     )
+ })
+ }
+@@ -808,7 +872,7 @@
+  * Splits a secret into parts.
+  */
+ public func split(secret: Secret) -> KeyParts  {
+-    return try!  FfiConverterTypeKeyParts_lift(try! rustCall() {
++    return try!  uniffiLiftSecret(FfiConverterTypeKeyParts.self, try! rustCall() {
+         uniffiCallStatus in
+     uniffi_ffi_cleanup_fixture_fn_func_split(
+         FfiConverterTypeSecret_lower(secret),uniffiCallStatus

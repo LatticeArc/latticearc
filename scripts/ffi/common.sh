@@ -48,17 +48,77 @@ ffi_bindgen_swift() {
         --features bindgen --bin uniffi-bindgen-swift -- "$@")
 }
 
+# The native-cleanup engine and latticearc-ffi's reviewed policy (see
+# scripts/ffi/ffi-cleanup/README.md). Generated Swift and Kotlin sources are
+# never used as generated: the engine checks them against the policy and writes
+# the reviewed cleanup, or refuses and the build stops.
+FFI_CLEANUP="$FFI_REPO_ROOT/scripts/ffi/ffi_cleanup.py"
+FFI_CLEANUP_POLICY="$FFI_REPO_ROOT/scripts/ffi/ffi-cleanup/latticearc-ffi"
+FFI_SWIFT_SOURCE="$FFI_SWIFT_MODULE.swift"
+FFI_KOTLIN_SOURCE="com/latticearc/ffi/$FFI_LIB_NAME.kt"
+
+# Runs the engine on one generated source: `$1` is the policy output
+# (swift-generic, swift-xcframework, kotlin-jvm, kotlin-android), `$2` the raw
+# generated file, `$3` the cleaned file to write, `$4` its receipt. Extra
+# arguments (`--observer`) are passed through.
+ffi_cleanup() {
+    local output="$1" raw="$2" final="$3" receipt="$4"
+    shift 4
+    python3 -I "$FFI_CLEANUP" transform \
+        --policy "$FFI_CLEANUP_POLICY/policy.json" \
+        --inventory-file "$FFI_CLEANUP_POLICY/inventory.json" \
+        --repo "$FFI_REPO_ROOT" --output "$output" \
+        --input "$raw" --raw "$raw" --final "$final" --receipt "$receipt" "$@"
+}
+
 # Generates Swift and Kotlin bindings from `$1` (a cdylib or staticlib) into
-# `$2/swift` and `$2/kotlin`. Pass `android` as `$3` for the Android flavour of
-# the Kotlin bindings (uses android.system.SystemCleaner); the default flavour
-# runs on a plain JVM.
+# `$2/raw`, then writes the reviewed cleanup of each source to `$2/swift` and
+# `$2/kotlin` (receipts in `$2/receipts`). Pass `android` as `$3` for the
+# Android flavour of the Kotlin bindings (uses android.system.SystemCleaner);
+# the default flavour runs on a plain JVM.
 ffi_generate_bindings() {
     local lib="$1" out="$2" flavour="${3:-jvm}"
-    mkdir -p "$out/swift" "$out/kotlin"
-    ffi_bindgen generate --no-format --language swift --out-dir "$out/swift" "$lib"
+    rm -rf "$out/raw" "$out/swift" "$out/kotlin" "$out/receipts"
+    mkdir -p "$out/raw/swift" "$out/raw/kotlin" "$out/swift" "$out/kotlin"
+    ffi_bindgen generate --no-format --language swift --out-dir "$out/raw/swift" "$lib"
     local config=()
     if [ "$flavour" = "android" ]; then
         config=(--config "$FFI_REPO_ROOT/scripts/ffi/uniffi-android.toml")
     fi
-    ffi_bindgen generate --no-format --language kotlin --out-dir "$out/kotlin" ${config[@]+"${config[@]}"} "$lib"
+    ffi_bindgen generate --no-format --language kotlin --out-dir "$out/raw/kotlin" ${config[@]+"${config[@]}"} "$lib"
+    cp "$out/raw/swift/$FFI_SWIFT_FFI_MODULE.h" "$out/raw/swift/$FFI_SWIFT_FFI_MODULE.modulemap" "$out/swift/"
+    ffi_cleanup swift-generic "$out/raw/swift/$FFI_SWIFT_SOURCE" "$out/swift/$FFI_SWIFT_SOURCE" \
+        "$out/receipts/swift-generic.json"
+    ffi_cleanup "kotlin-$flavour" "$out/raw/kotlin/$FFI_KOTLIN_SOURCE" "$out/kotlin/$FFI_KOTLIN_SOURCE" \
+        "$out/receipts/kotlin-$flavour.json"
+}
+
+# Writes the observer build of an already generated raw source to `$3`, whose
+# directory must be named `observer*`: the reviewed cleanup plus the observer
+# hooks that record each wipe. Only the cleanup checks of the samples use it; it
+# is never shipped.
+ffi_cleanup_observer() {
+    local output="$1" raw="$2" final="$3"
+    ffi_cleanup "$output" "$raw" "$final" "$(dirname "$final")/receipt.json" --observer
+}
+
+# Fails unless the `covered <symbol>` lines a cleanup check printed to `$2` name
+# exactly the exports that carry a cleanup treatment on output `$1`, and the
+# check reported success.
+ffi_cleanup_compare() {
+    local output="$1" printed="$2"
+    local expected covered
+    expected="$(python3 -I "$FFI_CLEANUP" treated-exports --policy "$FFI_CLEANUP_POLICY/policy.json" \
+        --inventory-file "$FFI_CLEANUP_POLICY/inventory.json" --output "$output")"
+    covered="$(sed -n 's/^covered //p' "$printed" | sort)"
+    if ! grep -qx 'cleanup check passed' "$printed"; then
+        echo "error: the $output cleanup check did not pass" >&2
+        return 1
+    fi
+    if [ "$covered" != "$expected" ]; then
+        echo "error: the $output cleanup check covered a different set of exports than the inventory lists" >&2
+        diff <(echo "$expected") <(echo "$covered") >&2 || true
+        return 1
+    fi
+    echo "cleanup check: $(echo "$expected" | grep -c .) listed wipes fired ($output)"
 }
