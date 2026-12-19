@@ -123,7 +123,7 @@
 <a href=#123 id=123 data-nosnippet>123</a>    }
 <a href=#124 id=124 data-nosnippet>124</a>
 <a href=#125 id=125 data-nosnippet>125</a>    <span class="kw">fn </span>secret_key_bytes(<span class="kw-2">&amp;</span><span class="self">self</span>) -&gt; Zeroizing&lt;Vec&lt;u8&gt;&gt; {
-<a href=#126 id=126 data-nosnippet>126</a>        Zeroizing::new(<span class="self">self</span>.secret_key.to_bytes().to_vec())
+<a href=#126 id=126 data-nosnippet>126</a>        Zeroizing::new(<span class="self">self</span>.secret_key.as_bytes().to_vec())
 <a href=#127 id=127 data-nosnippet>127</a>    }
 <a href=#128 id=128 data-nosnippet>128</a>}
 <a href=#129 id=129 data-nosnippet>129</a>
