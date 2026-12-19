@@ -9,6 +9,7 @@ use latticearc::primitives::aead::key_wrap::{
 use latticearc::{
     FormatPolicy, StreamDecryptor as CoreStreamDecryptor, StreamEncryptor as CoreStreamEncryptor,
 };
+use zeroize::Zeroizing;
 
 use crate::error::LatticeArcError;
 use crate::secrets::{SecretBytes, take_zeroizing};
@@ -194,6 +195,8 @@ impl StreamEncryptor {
     /// capacity; `StreamExhausted` after `finish` or when the segment
     /// counter would wrap.
     pub fn seal_segment(&self, plaintext: Vec<u8>) -> Result<Vec<u8>, LatticeArcError> {
+        // Wiped on every return path, including the errors below.
+        let plaintext = Zeroizing::new(plaintext);
         let mut guard = self.inner.lock().unwrap_or_else(PoisonError::into_inner);
         let enc = guard.as_mut().ok_or(LatticeArcError::StreamExhausted)?;
         Ok(enc.seal_segment(&plaintext)?)
@@ -207,6 +210,8 @@ impl StreamEncryptor {
     /// `InvalidInput` when the tail is longer than a segment;
     /// `StreamExhausted` when the stream was already finished.
     pub fn finish(&self, last_plaintext: Vec<u8>) -> Result<Vec<u8>, LatticeArcError> {
+        // Wiped on every return path, including the errors below.
+        let last_plaintext = Zeroizing::new(last_plaintext);
         let mut guard = self.inner.lock().unwrap_or_else(PoisonError::into_inner);
         let live = guard.as_ref().ok_or(LatticeArcError::StreamExhausted)?;
         // Check the only input error before consuming the encryptor, so a

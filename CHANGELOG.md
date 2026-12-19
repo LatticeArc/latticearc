@@ -9,6 +9,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Security
+
+- `latticearc-ffi`: `HybridKemSecretKey.fromParts` now wipes the secret key and
+  seed it received on every error path, and `StreamEncryptor.sealSegment`,
+  `StreamEncryptor.finish` and `encryptHybrid` wipe the plaintext they received.
+  Before, those bytes were freed without zeroing.
+
 ## [0.20.1] - 2026-12-18
 
 ### Security

@@ -15,7 +15,7 @@ use latticearc::hybrid::kem_hybrid::{
 use latticearc::hybrid::wire::WireEncode;
 use latticearc::primitives::kem::ml_kem::MlKemSecurityLevel as CoreLevel;
 
-use zeroize::{Zeroize, Zeroizing};
+use zeroize::Zeroizing;
 
 use crate::error::LatticeArcError;
 use crate::secrets::{SecretBytes, take_zeroizing};
@@ -166,25 +166,32 @@ impl HybridKemSecretKey {
     ///
     /// `InvalidInput` when a component has the wrong length for `level`.
     #[uniffi::constructor]
-    pub fn from_parts(mut parts: HybridKemSecretKeyParts) -> Result<Arc<Self>, LatticeArcError> {
-        let seed_len = parts.ecdh_seed.len();
+    pub fn from_parts(parts: HybridKemSecretKeyParts) -> Result<Arc<Self>, LatticeArcError> {
+        // The secret fields move into zeroizing wrappers before anything can
+        // fail, so every return path (including the length errors) wipes the
+        // bytes the caller handed over.
+        let HybridKemSecretKeyParts {
+            security_level,
+            ml_kem_secret_key,
+            ml_kem_public_key,
+            ecdh_seed,
+        } = parts;
+        let ml_kem_secret_key = Zeroizing::new(ml_kem_secret_key);
+        let ecdh_seed = Zeroizing::new(ecdh_seed);
         let seed: Zeroizing<[u8; 32]> =
-            parts.ecdh_seed.as_slice().try_into().map(Zeroizing::new).map_err(|_e| {
+            ecdh_seed.as_slice().try_into().map(Zeroizing::new).map_err(|_e| {
                 LatticeArcError::invalid_input(format!(
-                    "ecdh seed must be 32 bytes, got {seed_len}"
+                    "ecdh seed must be 32 bytes, got {}",
+                    ecdh_seed.len()
                 ))
             })?;
-        let result = CoreKemSecretKey::from_serialized(
-            parts.security_level.into(),
-            &parts.ml_kem_secret_key,
-            &parts.ml_kem_public_key,
+        let key = CoreKemSecretKey::from_serialized(
+            security_level.into(),
+            &ml_kem_secret_key,
+            &ml_kem_public_key,
             &seed,
-        );
-        // Nothing secret stays behind in the caller's record once the key
-        // object exists (or the parts were rejected).
-        parts.ml_kem_secret_key.zeroize();
-        parts.ecdh_seed.zeroize();
-        Self::wrap(result?)
+        )?;
+        Self::wrap(key)
     }
 
     /// The matching public key.
@@ -285,6 +292,8 @@ pub fn encrypt_hybrid(
     plaintext: Vec<u8>,
     aad: Option<Vec<u8>>,
 ) -> Result<Vec<u8>, LatticeArcError> {
+    // Wiped on every return path: the plaintext is what the caller protects.
+    let plaintext = Zeroizing::new(plaintext);
     let ctx = aad.map(HybridEncryptionContext::with_aad);
     let ct = core_encrypt_hybrid(&public_key.inner, &plaintext, ctx.as_ref())?;
     Ok(ct.to_wire()?)
