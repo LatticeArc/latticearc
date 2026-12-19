@@ -457,7 +457,7 @@
 <a href=#457 id=457 data-nosnippet>457</a>                        e
 <a href=#458 id=458 data-nosnippet>458</a>                    )
 <a href=#459 id=459 data-nosnippet>459</a>                })<span class="question-mark">?</span>;
-<a href=#460 id=460 data-nosnippet>460</a>                <span class="kw">let </span>sk = slh_dsa_shake_128s::PrivateKey::try_from_bytes(<span class="kw-2">&amp;</span>sk_arr)
+<a href=#460 id=460 data-nosnippet>460</a>                <span class="kw">let </span>sk = slh_dsa_shake_128s::PrivateKey::try_from_bytes(sk_arr)
 <a href=#461 id=461 data-nosnippet>461</a>                    .map_err(|e| <span class="macro">anyhow::anyhow!</span>(<span class="string">"Invalid private key: {}"</span>, e))<span class="question-mark">?</span>;
 <a href=#462 id=462 data-nosnippet>462</a>                <span class="kw">let </span>signature = sk
 <a href=#463 id=463 data-nosnippet>463</a>                    .try_sign(message, <span class="string">b""</span>, <span class="bool-val">true</span>)
@@ -487,7 +487,7 @@
 <a href=#487 id=487 data-nosnippet>487</a>                        e
 <a href=#488 id=488 data-nosnippet>488</a>                    )
 <a href=#489 id=489 data-nosnippet>489</a>                })<span class="question-mark">?</span>;
-<a href=#490 id=490 data-nosnippet>490</a>                <span class="kw">let </span>pk = slh_dsa_shake_128s::PublicKey::try_from_bytes(<span class="kw-2">&amp;</span>pk_arr)
+<a href=#490 id=490 data-nosnippet>490</a>                <span class="kw">let </span>pk = slh_dsa_shake_128s::PublicKey::try_from_bytes(pk_arr)
 <a href=#491 id=491 data-nosnippet>491</a>                    .map_err(|e| <span class="macro">anyhow::anyhow!</span>(<span class="string">"Invalid public key: {}"</span>, e))<span class="question-mark">?</span>;
 <a href=#492 id=492 data-nosnippet>492</a>                <span class="kw">let </span>sig_arr: [u8; <span class="number">7856</span>] = sig_bytes.as_slice().try_into().map_err(|e| {
 <a href=#493 id=493 data-nosnippet>493</a>                    <span class="macro">anyhow::anyhow!</span>(
@@ -535,7 +535,7 @@
 <a href=#535 id=535 data-nosnippet>535</a>                        e
 <a href=#536 id=536 data-nosnippet>536</a>                    )
 <a href=#537 id=537 data-nosnippet>537</a>                })<span class="question-mark">?</span>;
-<a href=#538 id=538 data-nosnippet>538</a>                <span class="kw">let </span>sk = slh_dsa_shake_192s::PrivateKey::try_from_bytes(<span class="kw-2">&amp;</span>sk_arr)
+<a href=#538 id=538 data-nosnippet>538</a>                <span class="kw">let </span>sk = slh_dsa_shake_192s::PrivateKey::try_from_bytes(sk_arr)
 <a href=#539 id=539 data-nosnippet>539</a>                    .map_err(|e| <span class="macro">anyhow::anyhow!</span>(<span class="string">"Invalid private key: {}"</span>, e))<span class="question-mark">?</span>;
 <a href=#540 id=540 data-nosnippet>540</a>                <span class="kw">let </span>signature = sk
 <a href=#541 id=541 data-nosnippet>541</a>                    .try_sign(message, <span class="string">b""</span>, <span class="bool-val">true</span>)
@@ -565,7 +565,7 @@
 <a href=#565 id=565 data-nosnippet>565</a>                        e
 <a href=#566 id=566 data-nosnippet>566</a>                    )
 <a href=#567 id=567 data-nosnippet>567</a>                })<span class="question-mark">?</span>;
-<a href=#568 id=568 data-nosnippet>568</a>                <span class="kw">let </span>pk = slh_dsa_shake_192s::PublicKey::try_from_bytes(<span class="kw-2">&amp;</span>pk_arr)
+<a href=#568 id=568 data-nosnippet>568</a>                <span class="kw">let </span>pk = slh_dsa_shake_192s::PublicKey::try_from_bytes(pk_arr)
 <a href=#569 id=569 data-nosnippet>569</a>                    .map_err(|e| <span class="macro">anyhow::anyhow!</span>(<span class="string">"Invalid public key: {}"</span>, e))<span class="question-mark">?</span>;
 <a href=#570 id=570 data-nosnippet>570</a>                <span class="kw">let </span>sig_arr: [u8; <span class="number">16224</span>] = sig_bytes.as_slice().try_into().map_err(|e| {
 <a href=#571 id=571 data-nosnippet>571</a>                    <span class="macro">anyhow::anyhow!</span>(
@@ -613,7 +613,7 @@
 <a href=#613 id=613 data-nosnippet>613</a>                        e
 <a href=#614 id=614 data-nosnippet>614</a>                    )
 <a href=#615 id=615 data-nosnippet>615</a>                })<span class="question-mark">?</span>;
-<a href=#616 id=616 data-nosnippet>616</a>                <span class="kw">let </span>sk = slh_dsa_shake_256s::PrivateKey::try_from_bytes(<span class="kw-2">&amp;</span>sk_arr)
+<a href=#616 id=616 data-nosnippet>616</a>                <span class="kw">let </span>sk = slh_dsa_shake_256s::PrivateKey::try_from_bytes(sk_arr)
 <a href=#617 id=617 data-nosnippet>617</a>                    .map_err(|e| <span class="macro">anyhow::anyhow!</span>(<span class="string">"Invalid private key: {}"</span>, e))<span class="question-mark">?</span>;
 <a href=#618 id=618 data-nosnippet>618</a>                <span class="kw">let </span>signature = sk
 <a href=#619 id=619 data-nosnippet>619</a>                    .try_sign(message, <span class="string">b""</span>, <span class="bool-val">true</span>)
@@ -643,7 +643,7 @@
 <a href=#643 id=643 data-nosnippet>643</a>                        e
 <a href=#644 id=644 data-nosnippet>644</a>                    )
 <a href=#645 id=645 data-nosnippet>645</a>                })<span class="question-mark">?</span>;
-<a href=#646 id=646 data-nosnippet>646</a>                <span class="kw">let </span>pk = slh_dsa_shake_256s::PublicKey::try_from_bytes(<span class="kw-2">&amp;</span>pk_arr)
+<a href=#646 id=646 data-nosnippet>646</a>                <span class="kw">let </span>pk = slh_dsa_shake_256s::PublicKey::try_from_bytes(pk_arr)
 <a href=#647 id=647 data-nosnippet>647</a>                    .map_err(|e| <span class="macro">anyhow::anyhow!</span>(<span class="string">"Invalid public key: {}"</span>, e))<span class="question-mark">?</span>;
 <a href=#648 id=648 data-nosnippet>648</a>                <span class="kw">let </span>sig_arr: [u8; <span class="number">29792</span>] = sig_bytes.as_slice().try_into().map_err(|e| {
 <a href=#649 id=649 data-nosnippet>649</a>                    <span class="macro">anyhow::anyhow!</span>(

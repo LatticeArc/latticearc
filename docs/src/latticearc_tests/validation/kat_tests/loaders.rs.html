@@ -140,7 +140,7 @@
 <a href=#140 id=140 data-nosnippet>140</a>    // Create CAVP-compatible test vectors based on FIPS 203 specification
 <a href=#141 id=141 data-nosnippet>141</a>    </span><span class="kw">let </span><span class="kw-2">mut </span>vectors = Vec::new();
 <a href=#142 id=142 data-nosnippet>142</a>
-<a href=#143 id=143 data-nosnippet>143</a>    <span class="comment">// Generate test vectors using FIPS 203 API (note: fips203 0.4.3 doesn't have seeded keygen)
+<a href=#143 id=143 data-nosnippet>143</a>    <span class="comment">// Generate test vectors using the FIPS 203 API (random keygen)
 <a href=#144 id=144 data-nosnippet>144</a>    // These are dynamically generated test vectors for functional validation
 <a href=#145 id=145 data-nosnippet>145</a>    </span><span class="kw">for </span>i <span class="kw">in </span><span class="number">0</span>..<span class="number">10 </span>{
 <a href=#146 id=146 data-nosnippet>146</a>        <span class="kw">let </span>seed = <span class="macro">format!</span>(<span class="string">"cavp_ml_kem_seed_{:03}"</span>, i).into_bytes();
@@ -149,7 +149,7 @@
 <a href=#149 id=149 data-nosnippet>149</a>        padded_seed[..copy_len].copy_from_slice(<span class="kw-2">&amp;</span>seed[..copy_len]);
 <a href=#150 id=150 data-nosnippet>150</a>
 <a href=#151 id=151 data-nosnippet>151</a>        <span class="comment">// Generate keys using fips203 standard API
-<a href=#152 id=152 data-nosnippet>152</a>        // Note: This uses random keygen since fips203 0.4.3 doesn't expose seeded keygen
+<a href=#152 id=152 data-nosnippet>152</a>        // Random keygen: these vectors are for functional validation only
 <a href=#153 id=153 data-nosnippet>153</a>        </span><span class="kw">use </span>fips203::traits::KeyGen;
 <a href=#154 id=154 data-nosnippet>154</a>        <span class="kw">let </span>(pk, sk) = &lt;ml_kem_1024::KG <span class="kw">as </span>KeyGen&gt;::try_keygen()
 <a href=#155 id=155 data-nosnippet>155</a>            .map_err(|e| <span class="macro">anyhow::anyhow!</span>(<span class="string">"Key generation failed: {}"</span>, e))<span class="question-mark">?</span>;
