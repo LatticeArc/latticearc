@@ -135,6 +135,19 @@
         "secret_arg": [],
         "secret_field": []
       }
+    },
+    "names": {
+      "swift": {
+        "secret_arg": {
+          "raw": "[._]lower\\({name}\\)",
+          "final": "uniffiLowerSecret\\([\\w.]+\\.self, {name}, size: "
+        },
+        "secret_field": {
+          "raw": "(?<![\\w.]){name}: FfiConverter\\w+\\.read\\(from: &buf\\)",
+          "final": "(?<![\\w.]){name}: uniffiReadSecretData\\(from: &buf\\)"
+        }
+      },
+      "kotlin": {}
     }
   },
   "treatments": {
@@ -163,7 +176,8 @@
       "covered_by": {
         "swift": [
           "region:swift-arg-constructor_secret_from_bytes-bytes",
-          "region:swift-arg-func_join-parts"
+          "region:swift-arg-func_join-parts",
+          "region:swift-arg-func_seal-key"
         ]
       }
     },
@@ -245,6 +259,14 @@
       "treatment": "swift:secret_arg_lower",
       "raw": "    uniffi_ffi_cleanup_fixture_fn_func_join(\n        FfiConverterTypeKeyParts_lower(parts)",
       "final": "    uniffi_ffi_cleanup_fixture_fn_func_join(\n        uniffiLowerSecret(FfiConverterTypeKeyParts.self, parts, size: (4 + parts.label.utf8.count) + (4 + parts.publicKey.count) + (4 + parts.secretKey.count))"
+    },
+    {
+      "id": "swift-arg-func_seal-key",
+      "language": "swift",
+      "scope": "global",
+      "treatment": "swift:secret_arg_lower",
+      "raw": "    uniffi_ffi_cleanup_fixture_fn_func_seal(\n        FfiConverterData.lower(key)",
+      "final": "    uniffi_ffi_cleanup_fixture_fn_func_seal(\n        uniffiLowerSecret(FfiConverterData.self, key, size: 4 + key.count)"
     },
     {
       "id": "swift-return-func_split",

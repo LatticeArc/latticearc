@@ -117,7 +117,8 @@ class FixtureGateTests(EngineTestCase):
 
     def test_every_secret_item_is_treated_and_every_wipe_named(self) -> None:
         self.assertEqual(E.treated_exports(policy(), inventory(), 'swift'),
-                         sorted(FN + k for k in ('constructor_secret_from_bytes', 'method_secret_reveal', 'func_join', 'func_split')))
+                         sorted(FN + k for k in ('constructor_secret_from_bytes', 'method_secret_reveal', 'func_join', 'func_seal',
+                                                 'func_split')))
         self.assertEqual(E.treated_exports(policy(), inventory(), 'kotlin'), sorted(FN + k for k in ('method_secret_reveal', 'func_split')))
 
     def test_the_observer_build_strips_to_the_shipping_build(self) -> None:
@@ -161,6 +162,24 @@ class ShapeTests(EngineTestCase):
         text = raw('swift').replace('public func checksum(data: Data)', 'public func checksum(_ data: Data)', 1)
         self.refuses('unknown parameter shape', lambda: self.gate('swift', text))
 
+    def test_an_export_the_call_site_scan_misses_refuses_by_its_checksum(self) -> None:
+        # A wrapper whose scaffolding call has a shape the call-site scan does not match, and which the inventory does not
+        # list either: only its checksum symbol shows that the export exists.
+        call = '    uniffi_ffi_cleanup_fixture_fn_func_checksum('
+        text = raw('swift')
+        self.assertEqual(text.count(call), 1)
+        hidden = text.replace(call, '    UniffiLib.uniffi_ffi_cleanup_fixture_fn_func_checksum(', 1)
+        inv = inventory()
+        inv['exports']['swift'] = [e for e in inv['exports']['swift'] if not e['symbol'].endswith('func_checksum')]
+        self.refuses('checksum symbols and exports differ', lambda: self.gate('swift', hidden, inv=inv))
+
+    def test_a_checksum_without_an_export_refuses(self) -> None:
+        text = raw('kotlin')
+        line = '    external fun uniffi_ffi_cleanup_fixture_checksum_func_seal(\n'
+        self.assertEqual(text.count(line), 1)
+        extra = text.replace(line, '    external fun uniffi_ffi_cleanup_fixture_checksum_func_ghost(\n    ): Int\n' + line, 1)
+        self.refuses('checksum symbols and exports differ', lambda: self.gate('kotlin', extra))
+
     def test_zero_callbacks_needs_the_declaration_and_no_vtable(self) -> None:
         pol = policy()
         del pol['totals']
@@ -186,6 +205,35 @@ class ClassificationTests(EngineTestCase):
                 inv = inventory()
                 entry(inv, lang, key)['treatments'] = {}
                 self.refuses('without the required treatments', lambda: self.gate(lang, raw(lang), inv=inv))
+
+    def test_a_second_secret_argument_without_its_own_region_refuses(self) -> None:
+        # seal(key, message): the policy treats key only; calling message secret must not pass on key's region.
+        inv = inventory()
+        seal = entry(inv, 'swift', 'func_seal')
+        seal['secret_args'], seal['public_args'] = ['key', 'message'], []
+        self.refuses('secret argument message has no swift:secret_arg_lower region',
+                     lambda: self.gate('swift', raw('swift'), inv=inv))
+
+    def test_a_second_secret_field_without_its_own_region_refuses(self) -> None:
+        # KeyParts: the policy treats secretKey only; calling publicKey secret must not pass on secretKey's region.
+        inv = inventory()
+        parts = next(r for r in inv['records']['swift'] if r['name'] == 'KeyParts')
+        parts['secret_fields'], parts['public_fields'] = ['publicKey', 'secretKey'], []
+        self.refuses('secret field publicKey has no swift:secret_field_read region',
+                     lambda: self.gate('swift', raw('swift'), inv=inv))
+
+    def test_a_region_must_treat_the_name_it_is_listed_for(self) -> None:
+        # The region exists and lies in the wrapper, but its final no longer hands key to the secret lowering.
+        pol = policy()
+        region = next(r for r in pol['regions'] if r['id'] == 'swift-arg-func_seal-key')
+        region['final'] = region['final'].replace('uniffiLowerSecret(FfiConverterData.self, key, size: 4 + key.count)',
+                                                  'uniffiLowerPlain(FfiConverterData.self, key)', 1)
+        self.refuses('secret argument key has no swift:secret_arg_lower region', lambda: self.gate('swift', raw('swift'), pol))
+
+    def test_the_name_patterns_are_required_for_every_required_kind(self) -> None:
+        pol = policy()
+        del pol['exports']['names']['swift']['secret_field']
+        self.refuses('policy.exports.names.swift', lambda: self.gate('swift', raw('swift'), pol))
 
     def test_a_record_with_secret_fields_forces_a_secret_return_and_argument(self) -> None:
         inv = inventory()
@@ -480,6 +528,38 @@ class DiffCommandTests(unittest.TestCase):
                     E.main(['diff', '--policy', str(POLICY_PATH), '--inventory', str(INVENTORY_PATH),
                             '--output', lang, '--input', str(RAW[lang])])
                 self.assertEqual(out.getvalue(), (FIXTURE / 'reviewed' / f'{lang}.diff').read_text(encoding='utf-8'))
+
+
+class PackagingWiringTests(unittest.TestCase):
+    """common.sh's ffi_cleanup is the one step every packaging script uses to write a shipped binding. It must check the
+    file it wrote against its receipt (`verify --shipped`), and must not do so for an observer build."""
+
+    def calls(self, *extra: str) -> list[list[str]]:
+        import os
+        import subprocess
+        with tempfile.TemporaryDirectory(prefix='ffi-cleanup-wiring-') as temp:
+            shim, log = Path(temp) / 'bin', Path(temp) / 'calls.jsonl'
+            shim.mkdir()
+            (shim / 'python3').write_text('#!/bin/sh\n'
+                                          f'exec "{sys.executable}" -I -c "import json,sys; open(sys.argv[1], \'a\').write('
+                                          'json.dumps(sys.argv[2:]) + chr(10))" "$FFI_TEST_LOG" "$@"\n')
+            (shim / 'python3').chmod(0o755)
+            env = dict(os.environ, PATH=f'{shim}:{os.environ["PATH"]}', FFI_TEST_LOG=str(log))
+            script = (f'source "{HERE.parent / "common.sh"}"; '
+                      'ffi_cleanup swift-generic /in/raw.swift /out/final.swift /out/receipt.json "$@"')
+            subprocess.run(['bash', '-c', script, 'wiring', *extra], env=env, check=True)
+            return [json.loads(line) for line in log.read_text().splitlines()]
+
+    def test_a_shipping_transform_is_verified_against_its_receipt(self) -> None:
+        calls = self.calls()
+        self.assertEqual([c[2] for c in calls], ['transform', 'verify'])
+        verify = calls[1]
+        for flag, value in (('--receipt', '/out/receipt.json'), ('--expect-output', 'swift-generic'),
+                            ('--shipped', '/out/final.swift')):
+            self.assertEqual(verify[verify.index(flag) + 1], value)
+
+    def test_an_observer_transform_is_not_verified(self) -> None:
+        self.assertEqual([c[2] for c in self.calls('--observer')], ['transform'])
 
 
 if __name__ == '__main__':

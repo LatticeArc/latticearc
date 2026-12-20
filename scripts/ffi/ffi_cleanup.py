@@ -19,8 +19,10 @@ and records (`FfiConverterType<Name>: FfiConverterRustBuffer`). Any other shape 
 reviewed change of this file, never a policy edit.
 
 Exports: the policy's `exports` names the byte types and, per language, the treatments every secret argument, secret return
-and secret record field must carry. Each region of such a treatment must lie inside the wrapper it treats; the export and
-record inventory is compared entry by entry, so a new secret-carrying export without its treatment refuses.
+and secret record field must carry. Each region of such a treatment must lie inside the wrapper it treats, and each secret
+argument and field needs its own region, matched by name through the policy's `exports.names` patterns. The export and record
+inventory is compared entry by entry, and the exports found from their scaffolding calls must match UniFFI's checksum symbols,
+so a new secret-carrying export without its treatment refuses.
 
 Product settings (FFI namespace, workspace directory, observer hook prefix, testing feature and marker, the Rust source root
 of test-only items, external covers and the raw -> input prestep) come from the policy's `profile`, which is validated
@@ -1464,6 +1466,21 @@ def parse_exports(lang: str, text: str, namespace: str) -> List[Export]:
     return exports
 
 
+def check_export_checksums(lang: str, text: str, namespace: str, exports: Sequence[Export], callback_methods: int) -> None:
+    """The call-site scan is cross-checked against UniFFI's own list: every `uniffi_<ns>_checksum_<item>` symbol must belong
+    to an export found as `uniffi_<ns>_fn_<item>`, and every found export must have its checksum. The only other checksums
+    are callback-interface methods, which have no scaffolding call: exactly one `method_` checksum per callback method."""
+    sums = set(re.findall(r'\buniffi_' + re.escape(namespace) + r'_checksum_(\w+)', text))
+    prefix = f'uniffi_{namespace}_fn_'
+    found = {e.symbol[len(prefix):] for e in exports}
+    without_checksum = sorted(found - sums)
+    extra = sorted(sums - found)
+    if without_checksum or len(extra) != callback_methods or any(not s.startswith('method_') for s in extra):
+        raise Refusal(f'{lang}: checksum symbols and exports differ: exports without a checksum {without_checksum}, '
+                      f'checksums without a found export {extra} ({callback_methods} callback methods account for '
+                      f'method_ checksums)')
+
+
 def parse_records(lang: str, text: str) -> List[Record]:
     """Generated records that have a RustBuffer converter, with the converter's span (where field-level treatments go)."""
     records: List[Record] = []
@@ -1516,15 +1533,45 @@ def _carries(type_text: str, byte_types: Sequence[str], carrying: Dict[str, Reco
 EXPORT_RULE_KINDS = ('secret_return', 'secret_arg', 'secret_field')
 
 
+NAMED_RULE_KINDS = ('secret_arg', 'secret_field')
+
+
+def name_pattern(template: str, name: str) -> 're.Pattern[str]':
+    """A policy name pattern with its `{name}` placeholder replaced by the escaped argument or field name."""
+    return re.compile(template.replace('{name}', re.escape(name)))
+
+
+def _name_rules(spec: Any, lang: str, require: Dict[str, Any]) -> Dict[str, Dict[str, str]]:
+    """policy.exports.names.<lang> = {secret_arg|secret_field: {raw, final}}, exactly for the kinds that require a
+    treatment. Each pattern holds `{name}`: a region treats a secret name only if its raw matches the raw pattern and its
+    final matches the final pattern for that name."""
+    want = {k for k in NAMED_RULE_KINDS if require[k]}
+    if not isinstance(spec, dict) or set(spec) != want:
+        raise Refusal(f'policy.exports.names.{lang} must have exactly {sorted(want)} (the kinds with required treatments)')
+    rules: Dict[str, Dict[str, str]] = {}
+    for kind, pair in spec.items():
+        if not isinstance(pair, dict) or set(pair) != {'raw', 'final'}:
+            raise Refusal(f'policy.exports.names.{lang}.{kind} must have exactly raw and final')
+        for part, template in pair.items():
+            if not isinstance(template, str) or template.count('{name}') != 1:
+                raise Refusal(f'policy.exports.names.{lang}.{kind}.{part} must be a pattern holding {{name}} once')
+            try:
+                name_pattern(template, 'x')
+            except re.error as exc:
+                raise Refusal(f'policy.exports.names.{lang}.{kind}.{part} is not a valid pattern: {exc}') from exc
+        rules[kind] = {'raw': pair['raw'], 'final': pair['final']}
+    return rules
+
+
 def export_rules(policy: Dict[str, Any], lang: str) -> Optional[Dict[str, Any]]:
-    """policy.exports = {byte_types: {lang: [type]}, require: {lang: {secret_return|secret_arg|secret_field: [treatment]}}}."""
+    """policy.exports = {byte_types: {lang: [type]}, require: {lang: {secret_return|secret_arg|secret_field: [treatment]}},
+    names: {lang: {secret_arg|secret_field: {raw, final}}}}."""
     spec = policy.get('exports')
     if spec is None:
         return None
-    if (not isinstance(spec, dict) or set(spec) != {'byte_types', 'require'}
-            or not isinstance(spec['byte_types'], dict) or set(spec['byte_types']) != set(LANGUAGES)
-            or not isinstance(spec['require'], dict) or set(spec['require']) != set(LANGUAGES)):
-        raise Refusal('policy.exports must have exactly byte_types and require, each keyed by every language')
+    if (not isinstance(spec, dict) or set(spec) != {'byte_types', 'require', 'names'}
+            or any(not isinstance(spec[k], dict) or set(spec[k]) != set(LANGUAGES) for k in ('byte_types', 'require', 'names'))):
+        raise Refusal('policy.exports must have exactly byte_types, require and names, each keyed by every language')
     types, require = spec['byte_types'][lang], spec['require'][lang]
     if not isinstance(types, list) or not types or any(not isinstance(t, str) or not t for t in types):
         raise Refusal(f'policy.exports.byte_types.{lang} must be a non-empty list of type names')
@@ -1535,7 +1582,8 @@ def export_rules(policy: Dict[str, Any], lang: str) -> Optional[Dict[str, Any]]:
             raise Refusal(f'policy.exports.require.{lang}.{kind} must list registered treatments, each once')
         if any(policy['treatments'][t]['language'] != lang or policy['treatments'][t]['scope'] != 'global' for t in tags):
             raise Refusal(f'policy.exports.require.{lang}.{kind}: export treatments are global-scope treatments of {lang}')
-    return {'byte_types': list(types), 'require': {k: list(v) for k, v in require.items()}}
+    return {'byte_types': list(types), 'require': {k: list(v) for k, v in require.items()},
+            'names': _name_rules(spec['names'][lang], lang, require)}
 
 
 _EXPORT_ENTRY = {'symbol', 'name', 'args', 'ret', 'secret_args', 'public_args', 'secret_return', 'treatments'}
@@ -1599,6 +1647,7 @@ def check_exports(lang: str, text: str, policy: Dict[str, Any], inventory: Dict[
         raise Refusal(f'{lang}: a record appears twice')
     _exact(lang, 'export', got_exports, want_exports, ('name', 'args', 'ret'))
     _exact(lang, 'record', got_records, want_records, ('fields',))
+    check_export_checksums(lang, text, namespace, exports, len(parse_callbacks(lang, text, policy)))
     types = rules['byte_types']
     carrying = byte_records(records, types)
     regions = {r['id']: r for r in policy.get('regions', [])
@@ -1625,6 +1674,22 @@ def check_exports(lang: str, text: str, policy: Dict[str, Any], inventory: Dict[
                     raise Refusal(f'{who}: region {region_id} does not lie inside this item')
                 named[region_id] = named.get(region_id, 0) + 1
 
+    def bound(who: str, entry: Dict[str, Any], kind: str, label: str, secret_names: Sequence[str]) -> None:
+        """Each secret name has, for every treatment its kind requires, its own region: one whose raw lowers or reads that
+        name and whose final hands that name to the treatment. A region of another name of the same item does not count."""
+        if not rules['require'][kind]:
+            return
+        for name in secret_names:
+            raw_pat = name_pattern(rules['names'][kind]['raw'], name)
+            final_pat = name_pattern(rules['names'][kind]['final'], name)
+            for tag in rules['require'][kind]:
+                ids = entry['treatments'].get(tag, [])
+                if not any(raw_pat.search(regions[rid]['raw'])
+                           and final_pat.search(strip_observer(regions[rid]['final'], marker) if marker else regions[rid]['final'])
+                           for rid in ids):
+                    raise Refusal(f'{who}: secret {label} {name} has no {tag} region whose raw takes {name} and whose final '
+                                  f'hands {name} to the treatment')
+
     for record in records:
         entry = want_records[record.name]
         who = f'{lang} record {record.name}'
@@ -1635,6 +1700,7 @@ def check_exports(lang: str, text: str, policy: Dict[str, Any], inventory: Dict[
                 or sorted(secret + public) != sorted(byte_fields) or any(n not in names for n in secret + public)):
             raise Refusal(f'{who}: every byte-carrying field {byte_fields} must be listed once, secret or public')
         treated(who, entry, record.span, rules['require']['secret_field'] if secret else [])
+        bound(who, entry, 'secret_field', 'field', secret)
     secret_records = {name for name, entry in want_records.items() if entry['secret_fields']}
     for export in exports:
         entry = want_exports[export.symbol]
@@ -1655,6 +1721,7 @@ def check_exports(lang: str, text: str, policy: Dict[str, Any], inventory: Dict[
         required = (rules['require']['secret_return'] if entry['secret_return'] else []) + (
             rules['require']['secret_arg'] if secret else [])
         treated(who, entry, export.span, required)
+        bound(who, entry, 'secret_arg', 'argument', secret)
     stray = sorted(rid for rid, r in regions.items() if r['treatment'] in export_tags and named.get(rid) != 1)
     if stray:
         raise Refusal(f'{lang}: export-treatment regions not named by exactly one inventory item: {stray}')

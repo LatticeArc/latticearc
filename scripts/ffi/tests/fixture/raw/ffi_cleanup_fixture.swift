@@ -805,6 +805,18 @@ public func join(parts: KeyParts) -> Secret  {
 })
 }
 /**
+ * Mixes a public message with secret key bytes (one secret and one public byte argument).
+ */
+public func seal(key: Data, message: Data) -> Data  {
+    return try!  FfiConverterData.lift(try! rustCall() {
+        uniffiCallStatus in
+    uniffi_ffi_cleanup_fixture_fn_func_seal(
+        FfiConverterData.lower(key),
+        FfiConverterData.lower(message),uniffiCallStatus
+    )
+})
+}
+/**
  * Splits a secret into parts.
  */
 public func split(secret: Secret) -> KeyParts  {
@@ -835,6 +847,9 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_ffi_cleanup_fixture_checksum_func_join() != 59446) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_ffi_cleanup_fixture_checksum_func_seal() != 51269) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_ffi_cleanup_fixture_checksum_func_split() != 30014) {

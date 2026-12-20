@@ -17,8 +17,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   (`exportBytes`, `exportParts`, `openSegment`, `openNext`, `decryptHybrid`)
   before freeing it, including when reading it throws. Swift serialises secret
   arguments into an exact-size scratch array and zeroes it after the copy, and it
-  reads secret record fields with no intermediate array. The bindings wipe the
-  listed buffers after use; they do not claim that no copy can remain. The
+  reads secret record fields with no intermediate array. If a read fails partway,
+  the return buffer is still zeroed, but bytes already copied into the result
+  are not. The bindings wipe the listed buffers after use; they do not claim that
+  no copy can remain. The
   latticearc-ffi README lists what is and is not wiped, including the copies that
   UniFFI's Rust runtime makes.
 - `latticearc-ffi`: `HybridKemSecretKey.fromParts` now wipes the secret key and
@@ -31,12 +33,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `scripts/ffi/ffi_cleanup.py` and `scripts/ffi/ffi-cleanup/`: a fail-closed
   engine that applies exact, reviewed edits to UniFFI 0.33 output. It checks the
   generator pins against `Cargo.lock`, compares every export, record and
-  callback with a reviewed inventory, requires each secret argument, return and
-  field to carry its treatment, and compares the result with checked-in reviewed
-  diffs. `generate-bindings.sh`, `build-xcframework.sh` and `build-android.sh`
-  refuse output that fails any check. The Swift and Kotlin sample scripts build an
-  observer variant and assert that every listed wipe fired. A synthetic fixture
-  crate, unit tests and the `ffi-native-cleanup` CI job cover the engine.
+  callback with a reviewed inventory and the exports with UniFFI's checksum
+  symbols, requires each secret argument, return and field to carry its own
+  treatment, and compares the result with checked-in reviewed diffs.
+  `generate-bindings.sh`, `build-xcframework.sh` and `build-android.sh` refuse
+  output that fails any check, and verify each written binding against its
+  receipt. The Swift and Kotlin sample scripts build an observer variant, assert
+  that every listed wipe covered the whole buffer, and require a 4-byte-wipe
+  mutant to fail. A synthetic fixture crate, unit tests and the
+  `ffi-native-cleanup` CI job cover the engine.
 
 ## [0.20.1] - 2026-12-18
 

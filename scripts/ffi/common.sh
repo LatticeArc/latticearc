@@ -60,7 +60,9 @@ FFI_KOTLIN_SOURCE="com/latticearc/ffi/$FFI_LIB_NAME.kt"
 # Runs the engine on one generated source: `$1` is the policy output
 # (swift-generic, swift-xcframework, kotlin-jvm, kotlin-android), `$2` the raw
 # generated file, `$3` the cleaned file to write, `$4` its receipt. Extra
-# arguments (`--observer`) are passed through.
+# arguments (`--observer`) are passed through. A shipping file is then checked
+# against its receipt (`verify --shipped`), which re-derives every check from the
+# files on disk; an observer build has no shipping receipt and is not verified.
 ffi_cleanup() {
     local output="$1" raw="$2" final="$3" receipt="$4"
     shift 4
@@ -69,6 +71,16 @@ ffi_cleanup() {
         --inventory-file "$FFI_CLEANUP_POLICY/inventory.json" \
         --repo "$FFI_REPO_ROOT" --output "$output" \
         --input "$raw" --raw "$raw" --final "$final" --receipt "$receipt" "$@"
+    local arg
+    for arg in "$@"; do
+        if [ "$arg" = "--observer" ]; then
+            return 0
+        fi
+    done
+    python3 -I "$FFI_CLEANUP" verify \
+        --policy "$FFI_CLEANUP_POLICY/policy.json" \
+        --inventory-file "$FFI_CLEANUP_POLICY/inventory.json" \
+        --repo "$FFI_REPO_ROOT" --receipt "$receipt" --expect-output "$output" --shipped "$final"
 }
 
 # Generates Swift and Kotlin bindings from `$1` (a cdylib or staticlib) into
@@ -100,6 +112,21 @@ ffi_generate_bindings() {
 ffi_cleanup_observer() {
     local output="$1" raw="$2" final="$3"
     ffi_cleanup "$output" "$raw" "$final" "$(dirname "$final")/receipt.json" --observer
+}
+
+# Writes `$2`: the observer build `$1` with the exact text `$3` replaced by `$4`.
+# Refuses unless `$3` occurs exactly once. The samples use it for a mutant
+# control that their cleanup check must reject.
+ffi_cleanup_mutate() {
+    python3 -I -c '
+import sys
+from pathlib import Path
+source, target, old, new = sys.argv[1:5]
+text = Path(source).read_text(encoding="utf-8")
+if text.count(old) != 1:
+    sys.exit(f"error: the mutant anchor occurs {text.count(old)} times in {source}, expected once")
+Path(target).write_text(text.replace(old, new, 1), encoding="utf-8")
+' "$@"
 }
 
 # Fails unless the `covered <symbol>` lines a cleanup check printed to `$2` name

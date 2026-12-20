@@ -35,17 +35,25 @@ Every check runs before anything is written:
 - **inventory**: every exported function, constructor, method and record, and every
   callback method, is compared one by one with `inventory.json`. Each entry is
   classified as secret or public. A new export, a new field, or a changed signature
-  refuses until someone classifies it.
+  refuses until someone classifies it. Exports are found from their scaffolding
+  calls, and that list must equal UniFFI's own: every `uniffi_<namespace>_checksum_*`
+  symbol belongs to a found export or, for `method_` checksums, to a callback method.
 - **coverage**: each secret argument, secret return and secret record field must carry
   the treatments that `exports.require` names for its language. Each such region
-  must sit inside the wrapper it treats.
+  must sit inside the wrapper it treats. Every secret argument and every secret field
+  needs its own region: its raw text must take that name and its final text must hand
+  that name to the treatment, as the `exports.names` patterns of the policy say. A
+  region for another argument or field of the same item does not count.
 - **regions**: all regions of an output are found in their raw form, or all in their
   final form. A mixed or drifted file refuses.
 - **gates**: `final == transform(input)`, `transform(final) == final`, the
   `input -> final` diff equals the reviewed diff hunk by hunk, and the FFI symbol set
   and checksum lines are unchanged.
 - **receipt**: records the hashes of the input, final, policy, inventory and reviewed
-  diff. `verify` checks a shipped file against its receipt.
+  diff. `verify --shipped` re-derives every check from the files on disk and checks
+  the shipped file against its receipt. `common.sh` runs it after every shipping
+  transform, so `generate-bindings.sh`, `build-xcframework.sh` and `build-android.sh`
+  verify each binding they write.
 
 A new UniFFI release that changes the generated templates fails these checks. To
 support it, update the regions, the inventory and the reviewed diffs, and have someone
@@ -67,7 +75,7 @@ engine.
    ```
 
 4. Run the unit tests and both sample scripts. The samples build an observer variant
-   and assert that every listed wipe fired.
+   and assert that every listed wipe fired over the whole buffer.
 
 ```bash
 python3 -m unittest discover -s scripts/ffi/tests -p 'test_*.py'
@@ -80,8 +88,11 @@ scripts/ffi/tests/fixture/regenerate.sh --check
 (`ffiCleanupObserve*`, defined in `observer/`). The hook records how many bytes were
 wiped and whether they read back as zero. The sample check programs
 (`latticearc-ffi/samples/*/cleanup_check.*`, `CleanupCheck.kt`) call every secret
-entry point, fail unless the expected wipes fired, and print the symbols they
-covered. The sample script then compares that list with `treated-exports`. Observer
+entry point and fail unless each expected wipe fired over exactly the serialised
+length of the value sent or returned, which the program computes itself. They print
+the symbols they covered, and the sample script compares that list with
+`treated-exports`. Each script then builds a mutant whose return-buffer wipe covers
+only 4 bytes and requires the check to fail on it. Observer
 output must sit in a directory named `observer*`, and `verify` refuses an observer
 receipt, so an observer file can never pass as a shipping one.
 

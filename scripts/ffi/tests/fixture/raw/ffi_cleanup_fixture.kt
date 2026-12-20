@@ -737,6 +737,8 @@ internal object IntegrityCheckingUniffiLib {
     ): Int
     external fun uniffi_ffi_cleanup_fixture_checksum_func_join(
     ): Int
+    external fun uniffi_ffi_cleanup_fixture_checksum_func_seal(
+    ): Int
     external fun uniffi_ffi_cleanup_fixture_checksum_func_split(
     ): Int
     external fun uniffi_ffi_cleanup_fixture_checksum_method_secret_reveal(
@@ -780,6 +782,8 @@ internal object UniffiLib {
     ): RustBuffer.ByValue
     external fun uniffi_ffi_cleanup_fixture_fn_func_join(`parts`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): Long
+    external fun uniffi_ffi_cleanup_fixture_fn_func_seal(`key`: RustBuffer.ByValue,`message`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
     external fun uniffi_ffi_cleanup_fixture_fn_func_split(`secret`: Long,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
     external fun ffi_ffi_cleanup_fixture_rustbuffer_alloc(`size`: Long,uniffi_out_err: Pointer, 
@@ -905,6 +909,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_ffi_cleanup_fixture_checksum_func_join() and 0xFFFF) != 59446) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_ffi_cleanup_fixture_checksum_func_seal() and 0xFFFF) != 51269) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_ffi_cleanup_fixture_checksum_func_split() and 0xFFFF) != 30014) {
@@ -1549,6 +1556,21 @@ public object FfiConverterTypeKeyParts: FfiConverterRustBuffer<KeyParts> {
     
         
         FfiConverterTypeKeyParts.lower(`parts`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * Mixes a public message with secret key bytes (one secret and one public byte argument).
+         */ fun `seal`(`key`: kotlin.ByteArray, `message`: kotlin.ByteArray): kotlin.ByteArray {
+            return FfiConverterByteArray.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_ffi_cleanup_fixture_fn_func_seal(
+    
+        
+        FfiConverterByteArray.lower(`key`),
+        FfiConverterByteArray.lower(`message`),_status)
 }
     )
     }

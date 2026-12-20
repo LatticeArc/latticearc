@@ -1,6 +1,6 @@
 //! Synthetic crate for the ffi_cleanup tests. Not a library to use: each item exists to give the generated bindings one
 //! shape the engine has to recognise (a secret argument, a secret return, a record with secret and public fields, a public
-//! function).
+//! function, a function with one secret and one public byte argument).
 
 use std::sync::Arc;
 
@@ -55,4 +55,11 @@ pub fn join(parts: KeyParts) -> Arc<Secret> {
 #[uniffi::export]
 pub fn checksum(data: Vec<u8>) -> Vec<u8> {
     vec![data.iter().fold(0u8, |acc, b| acc.wrapping_add(*b))]
+}
+
+/// Mixes a public message with secret key bytes (one secret and one public byte argument).
+#[uniffi::export]
+pub fn seal(key: Vec<u8>, message: Vec<u8>) -> Vec<u8> {
+    let tag = key.iter().fold(0u8, |acc, b| acc.wrapping_add(*b));
+    message.iter().map(|b| b ^ tag).collect()
 }

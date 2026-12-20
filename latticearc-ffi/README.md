@@ -64,6 +64,12 @@ What is not wiped:
 
 - **Your own values.** The bindings do not wipe the `Data` or `ByteArray` you pass
   in or get back. Wipe it yourself when you are done with it.
+- **Partly read results.** If reading a returned secret fails partway, because a
+  later field does not decode or bytes are left over after the value, the bindings
+  still zero the return buffer. Secret bytes already copied into a Swift `Data` or a
+  Kotlin `ByteArray` for that result are dropped without zeroing. It takes a buffer
+  the bindings cannot decode, such as one from a library build that does not match
+  them.
 - **UniFFI's Rust-side copies.** `uniffi_core` 0.33 copies each argument out of its
   buffer when it lifts an argument or a record, and frees that buffer without
   zeroing it. When it lowers a return value, it serialises into a growing `Vec`.

@@ -87,6 +87,33 @@
         }
       },
       {
+        "symbol": "uniffi_ffi_cleanup_fixture_fn_func_seal",
+        "name": "seal",
+        "args": [
+          [
+            "key",
+            "Data"
+          ],
+          [
+            "message",
+            "Data"
+          ]
+        ],
+        "ret": "Data",
+        "secret_args": [
+          "key"
+        ],
+        "public_args": [
+          "message"
+        ],
+        "secret_return": false,
+        "treatments": {
+          "swift:secret_arg_lower": [
+            "swift-arg-func_seal-key"
+          ]
+        }
+      },
+      {
         "symbol": "uniffi_ffi_cleanup_fixture_fn_func_split",
         "name": "split",
         "args": [
@@ -179,6 +206,29 @@
           "parts"
         ],
         "public_args": [],
+        "secret_return": false,
+        "treatments": {}
+      },
+      {
+        "symbol": "uniffi_ffi_cleanup_fixture_fn_func_seal",
+        "name": "seal",
+        "args": [
+          [
+            "key",
+            "kotlin.ByteArray"
+          ],
+          [
+            "message",
+            "kotlin.ByteArray"
+          ]
+        ],
+        "ret": "kotlin.ByteArray",
+        "secret_args": [
+          "key"
+        ],
+        "public_args": [
+          "message"
+        ],
         "secret_return": false,
         "treatments": {}
       },

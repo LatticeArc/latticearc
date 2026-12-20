@@ -143,6 +143,19 @@
         "secret_arg": [],
         "secret_field": []
       }
+    },
+    "names": {
+      "swift": {
+        "secret_arg": {
+          "raw": "[._]lower\\({name}\\)",
+          "final": "uniffiLowerSecret\\([\\w.]+\\.self, {name}, size: "
+        },
+        "secret_field": {
+          "raw": "(?<![\\w.]){name}: FfiConverter\\w+\\.read\\(from: &buf\\)",
+          "final": "(?<![\\w.]){name}: uniffiReadSecretData\\(from: &buf\\)"
+        }
+      },
+      "kotlin": {}
     }
   },
   "treatments": {

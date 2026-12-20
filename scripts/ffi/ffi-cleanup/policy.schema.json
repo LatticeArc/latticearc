@@ -122,7 +122,7 @@
       "description": "Secret-carrying exported functions, constructors, methods and records, and the treatments each must carry.",
       "type": "object",
       "additionalProperties": false,
-      "required": ["byte_types", "require"],
+      "required": ["byte_types", "require", "names"],
       "properties": {
         "byte_types": {
           "type": "object",
@@ -140,6 +140,16 @@
           "properties": {
             "swift": {"$ref": "#/$defs/exportRequire"},
             "kotlin": {"$ref": "#/$defs/exportRequire"}
+          }
+        },
+        "names": {
+          "description": "Per language, a raw and a final pattern for each kind (secret_arg, secret_field) that requires a treatment, with {name} for the argument or field name. Each secret name needs its own region: raw matches the raw pattern for that name, final matches the final pattern.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["swift", "kotlin"],
+          "properties": {
+            "swift": {"$ref": "#/$defs/exportNames"},
+            "kotlin": {"$ref": "#/$defs/exportNames"}
           }
         }
       }
@@ -270,6 +280,23 @@
         "secret_return": {"type": "array", "items": {"type": "string"}},
         "secret_arg": {"type": "array", "items": {"type": "string"}},
         "secret_field": {"type": "array", "items": {"type": "string"}}
+      }
+    },
+    "exportNames": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "secret_arg": {"$ref": "#/$defs/namePatterns"},
+        "secret_field": {"$ref": "#/$defs/namePatterns"}
+      }
+    },
+    "namePatterns": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["raw", "final"],
+      "properties": {
+        "raw": {"type": "string", "pattern": "\\{name\\}"},
+        "final": {"type": "string", "pattern": "\\{name\\}"}
       }
     },
     "interfaceAdditions": {

@@ -107,7 +107,16 @@
      )
  })
  }
-@@ -808,7 +872,7 @@
+@@ -811,7 +875,7 @@
+     return try!  FfiConverterData.lift(try! rustCall() {
+         uniffiCallStatus in
+     uniffi_ffi_cleanup_fixture_fn_func_seal(
+-        FfiConverterData.lower(key),
++        uniffiLowerSecret(FfiConverterData.self, key, size: 4 + key.count),
+         FfiConverterData.lower(message),uniffiCallStatus
+     )
+ })
+@@ -820,7 +884,7 @@
   * Splits a secret into parts.
   */
  public func split(secret: Secret) -> KeyParts  {

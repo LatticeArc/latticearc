@@ -30,7 +30,7 @@
  }
  // A handful of classes and functions to support the generated data structures.
  // This would be a good candidate for isolating in its own ffi-support lib.
-@@ -1402,7 +1425,7 @@
+@@ -1409,7 +1432,7 @@
      /**
       * Hands the secret bytes back.
       */override fun `reveal`(): kotlin.ByteArray {
@@ -39,7 +39,7 @@
      callWithHandle {
      uniffiRustCall() { _status ->
      UniffiLib.uniffi_ffi_cleanup_fixture_fn_method_secret_reveal(
-@@ -1557,7 +1580,7 @@
+@@ -1579,7 +1602,7 @@
          /**
           * Splits a secret into parts.
           */ fun `split`(`secret`: Secret): KeyParts {
