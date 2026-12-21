@@ -22,5 +22,8 @@ cd "$work"
 export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$root/target}/vendored-uniffi"
 # Two upstream tests compare error texts exactly, and newer anyhow versions append a backtrace when this is set.
 export RUST_BACKTRACE=0
+# CI treats warnings as errors; do the same here so that a local run gives the same answer.
+export RUSTFLAGS="${RUSTFLAGS:--D warnings}"
 cargo test -p uniffi_core --features retire-observer,handle-ledger
-cargo test -p uniffi_macros
+# uniffi always enables scaffolding, so this is the macro crate that real builds use.
+cargo test -p uniffi_macros --features scaffolding
