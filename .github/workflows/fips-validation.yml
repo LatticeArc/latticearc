@@ -279,13 +279,9 @@ jobs:
 
       - name: Check overall status
         run: |
-          if [[ "${{ needs.cryptographic-build.result }}" == "failure" || \
-                "${{ needs.fips-self-tests.result }}" == "failure" || \
-                "${{ needs.cavp-validation.result }}" == "failure" || \
-                "${{ needs.fips-algorithm-validation.result }}" == "failure" || \
-                "${{ needs.fips-no-unsafe.result }}" == "failure" ]]; then
-            echo "❌ FIPS validation failed!"
-            exit 1
-          else
-            echo "✅ All FIPS validation checks passed!"
-          fi
+          bash scripts/ci/status_gate.sh \
+            "cryptographic-build=${{ needs.cryptographic-build.result }}" \
+            "fips-self-tests=${{ needs.fips-self-tests.result }}" \
+            "cavp-validation=${{ needs.cavp-validation.result }}" \
+            "fips-algorithm-validation=${{ needs.fips-algorithm-validation.result }}" \
+            "fips-no-unsafe=${{ needs.fips-no-unsafe.result }}"

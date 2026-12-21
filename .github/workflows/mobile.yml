@@ -521,34 +521,23 @@ jobs:
   # ===========================================================================
   # Mirrors ci.yml's `status-check`: one check name to mark as required in
   # branch protection. A skipped job (path filter on a PR) is not a failure;
-  # a failed or cancelled one is.
+  # every other result is, including a job no runner picked up.
   mobile-status:
     name: Mobile Status
     runs-on: ubuntu-24.04
     needs: [changes, ios-build, ios-simulator-test, android-build, android-emulator-test, ffi-swift-sample, ffi-kotlin-sample, ffi-native-cleanup]
     if: always()
     steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
     - name: Check all job statuses
       run: |
-        failed_jobs=""
-        [[ "${{ needs.changes.result }}" != "success" ]] && failed_jobs="$failed_jobs changes"
-        for pair in \
+        bash scripts/ci/status_gate.sh \
+          "changes:required=${{ needs.changes.result }}" \
           "ios-build=${{ needs.ios-build.result }}" \
           "ios-simulator-test=${{ needs.ios-simulator-test.result }}" \
           "android-build=${{ needs.android-build.result }}" \
           "android-emulator-test=${{ needs.android-emulator-test.result }}" \
           "ffi-swift-sample=${{ needs.ffi-swift-sample.result }}" \
           "ffi-kotlin-sample=${{ needs.ffi-kotlin-sample.result }}" \
-          "ffi-native-cleanup=${{ needs.ffi-native-cleanup.result }}"; do
-          job="${pair%%=*}"
-          result="${pair#*=}"
-          echo "$job: $result"
-          if [[ "$result" == "failure" || "$result" == "cancelled" ]]; then
-            failed_jobs="$failed_jobs $job"
-          fi
-        done
-        if [ -n "$failed_jobs" ]; then
-          echo "Mobile jobs failed:$failed_jobs"
-          exit 1
-        fi
-        echo "All mobile checks passed (or were skipped by the path filter)."
+          "ffi-native-cleanup=${{ needs.ffi-native-cleanup.result }}"

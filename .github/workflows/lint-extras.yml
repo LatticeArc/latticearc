@@ -19,6 +19,7 @@ on:
       - '**.md'
       - '**.yml'
       - '**.toml'
+      - '**.sh'
       - '.github/workflows/lint-extras.yml'
   push:
     branches: [main]
@@ -214,10 +215,11 @@ jobs:
           # ci.yml must appear in `status-check.needs:`.
           #
           # the previous version of this rule had
-          # a false positive on `changes`, `docs-deploy`, and
-          # `release-validation` — three jobs intentionally NOT gated by
-          # status-check (changes is a path filter, docs-deploy publishes
-          # only on release, release-validation runs only on tag). We
+          # a false positive on `docs-deploy` and `release-validation` —
+          # two jobs intentionally NOT gated by status-check (docs-deploy
+          # publishes only on release, release-validation runs only on
+          # tag). `changes` is gated: without it the test jobs are skipped,
+          # and skipped counts as passed. We
           # honor `# LINT-OK: not-in-status-check` comments above the
           # `jobs:` entry to whitelist intentional-skip jobs.
           CI_YML=".github/workflows/ci.yml"
@@ -274,8 +276,8 @@ jobs:
           #
           # The status-check job uses two layers:
           #   1. `needs: [a, b, c, ...]`              — defines the wait list
-          #   2. `[[ "${{ needs.X.result }}" == "failure" ]]` — translates
-          #      a failed dependency into a failed gate
+          #   2. `"X=${{ needs.X.result }}"` passed to scripts/ci/status_gate.sh
+          #      — translates a dependency that did not pass into a failed gate
           # Both are required for a job's failure to actually block merge.
           # `fuzz-nightly` and `fuzz-weekly` are intentionally
           # warning-only (an earlier audit H-5 rationale) and use `if [[ ...
@@ -313,7 +315,26 @@ jobs:
           done <<< "$NEEDS"
           if [ -n "$MISSING" ]; then
             echo "::error::needs[] entries with no inner result-check (failure does not block merge): $MISSING"
-            echo "Each entry in status-check.needs[] must have a matching needs.X.result==failure line in the same job body, OR the corresponding echo-Warning / non-blocking branch (fuzz-nightly / fuzz-weekly pattern)."
+            echo "Each entry in status-check.needs[] must be passed to scripts/ci/status_gate.sh in the same job body."
+            exit 1
+          fi
+
+      - name: status-gate — one script decides what counts as passed
+        run: |
+          set -e
+          # A gate that compares a job's result by hand passes on every value it does
+          # not name. GitHub reports `abandoned` for a job no runner picked up, and
+          # gates that looked for `failure` (or `cancelled`) passed with it.
+          bash scripts/ci/status_gate.sh --self-test
+          PATTERN='(needs\.[A-Za-z0-9_-]+\.result *\}\}"?|_RESULT"?|\$\{?result\}?"?) *[!=]=? *"?(success|failure|cancelled|skipped|abandoned)'
+          if ! echo '[[ "${{ needs.a.result }}" == "failure" ]]' | grep -qE "$PATTERN"; then
+            echo "::error::the pattern no longer finds a hand-written comparison"
+            exit 1
+          fi
+          FOUND=$(grep -nE "$PATTERN" .github/workflows/*.yml | grep -v 'lint-extras\.yml' || true)
+          if [ -n "$FOUND" ]; then
+            echo "::error::a workflow compares a job result by hand; pass it to scripts/ci/status_gate.sh:"
+            echo "$FOUND"
             exit 1
           fi
 

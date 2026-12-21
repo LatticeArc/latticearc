@@ -731,40 +731,96 @@ fn test_consistent_signing_performance_succeeds() {
     );
 }
 
+/// Whether operations have become slower than the `first` ones by more than
+/// `factor`, and stay slower for `patience`. `next` measures a further group.
+///
+/// Each group is judged by its fastest operation, and a slow group is measured
+/// again. State that builds up slows every later operation, so it never
+/// recovers. A shared CI machine does: a pause leaves the fastest operation
+/// alone, and a spell on a busy or slower core ends. The total time of one batch
+/// does not tell them apart: a pause tripled a batch that takes about 3 ms.
+fn stays_slower(
+    first: &[Duration],
+    mut next: impl FnMut() -> Vec<Duration>,
+    factor: u32,
+    patience: Duration,
+) -> bool {
+    let fastest = |times: &[Duration]| times.iter().min().copied().expect("times to compare");
+    let limit = fastest(first).saturating_mul(factor);
+    let start = Instant::now();
+    loop {
+        if fastest(&next()) <= limit {
+            return false;
+        }
+        if start.elapsed() >= patience {
+            return true;
+        }
+    }
+}
+
+#[test]
+fn test_slowdown_check_finds_only_lasting_slowdown_succeeds() {
+    let us = Duration::from_micros;
+    let first = [us(70); 150];
+    let long = Duration::from_secs(60);
+    let short = Duration::from_millis(20);
+
+    let mut paused = vec![us(12_000); 149];
+    paused.push(us(70));
+    assert!(!stays_slower(&first, || paused.clone(), 3, Duration::ZERO), "one normal operation");
+    assert!(!stays_slower(&first, || vec![us(210); 150], 3, Duration::ZERO), "at the limit");
+    assert!(!stays_slower(&[us(300); 150], || vec![us(70); 150], 3, Duration::ZERO), "faster");
+
+    let mut groups = 0_u32;
+    let spell = || {
+        groups = groups.saturating_add(1);
+        vec![if groups < 10 { us(400) } else { us(70) }; 150]
+    };
+    assert!(!stays_slower(&first, spell, 3, long), "a slow spell that ends");
+    assert_eq!(groups, 10, "measuring stops at the first normal group");
+
+    assert!(stays_slower(&first, || vec![us(211); 150], 3, short), "every operation stays slow");
+}
+
 /// Test no degradation over iterations for keygen
 #[test]
 fn test_no_keygen_degradation_succeeds() {
-    const BATCH_SIZE: usize = 50;
-    const NUM_BATCHES: usize = 10;
+    const GROUP: usize = 150;
+    const BETWEEN: usize = 200;
 
-    let mut batch_times: Vec<Duration> = Vec::new();
+    let measure = |operations: usize| -> Vec<Duration> {
+        (0..operations)
+            .map(|_| {
+                let start = Instant::now();
+                let keypair = MlKem::generate_keypair(MlKemSecurityLevel::MlKem768);
+                let time = start.elapsed();
+                assert!(keypair.is_ok(), "keygen should succeed");
+                time
+            })
+            .collect()
+    };
 
-    for batch in 0..NUM_BATCHES {
-        let start = Instant::now();
-        for _ in 0..BATCH_SIZE {
-            let _ = MlKem::generate_keypair(MlKemSecurityLevel::MlKem768);
-        }
-        let batch_duration = start.elapsed();
-        batch_times.push(batch_duration);
-
-        // Ensure each batch completes
-        assert!(
-            batch_duration < Duration::from_secs(60),
-            "Batch {} took too long: {:?}",
-            batch,
-            batch_duration
-        );
-    }
-
-    // Last batch should not take more than 3x the first batch
-    let first_batch = batch_times.first().expect("should have first batch");
-    let last_batch = batch_times.last().expect("should have last batch");
-    assert!(
-        last_batch.as_nanos() < first_batch.as_nanos() * 3,
-        "No significant degradation: first={:?}, last={:?}",
-        first_batch,
-        last_batch
+    let start = Instant::now();
+    let first = measure(GROUP);
+    measure(BETWEEN);
+    let mut last = Vec::new();
+    let slower = stays_slower(
+        &first,
+        || {
+            last = measure(GROUP);
+            last.clone()
+        },
+        3,
+        Duration::from_secs(5),
     );
+    assert!(
+        !slower,
+        "keygen slowed down and stayed slow: fastest of the first {GROUP} {:?}, of the last {GROUP} {:?}",
+        first.iter().min(),
+        last.iter().min()
+    );
+    let total = start.elapsed();
+    assert!(total < Duration::from_secs(STANDARD_TIMEOUT_SECS), "keygen took too long: {total:?}");
 }
 
 /// Extended encryption stability test

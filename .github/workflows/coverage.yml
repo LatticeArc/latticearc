@@ -118,6 +118,8 @@ jobs:
     needs: [coverage, coverage-check]
     if: always()
     steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
     - name: Generate coverage summary
       run: |
         echo "# Coverage Report Summary" >> $GITHUB_STEP_SUMMARY
@@ -129,10 +131,6 @@ jobs:
 
     - name: Check overall status
       run: |
-        if [[ "${{ needs.coverage.result }}" == "failure" || \
-              "${{ needs.coverage-check.result }}" == "failure" ]]; then
-          echo "❌ Coverage checks failed!"
-          exit 1
-        else
-          echo "✅ Coverage checks passed!"
-        fi
+        bash scripts/ci/status_gate.sh \
+          "coverage=${{ needs.coverage.result }}" \
+          "coverage-check=${{ needs.coverage-check.result }}"

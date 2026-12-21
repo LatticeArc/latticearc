@@ -307,6 +307,8 @@ jobs:
     needs: [fuzz, extended-fuzz, fuzz-coverage]
     if: always()
     steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
     - name: Generate fuzzing summary
       run: |
         echo "# Fuzzing Report Summary" >> $GITHUB_STEP_SUMMARY
@@ -319,9 +321,5 @@ jobs:
 
     - name: Check overall status
       run: |
-        if [[ "${{ needs.fuzz.result }}" == "failure" ]]; then
-          echo "❌ Fuzzing tests failed!"
-          exit 1
-        else
-          echo "✅ Fuzzing tests passed!"
-        fi
+        bash scripts/ci/status_gate.sh \
+          "fuzz=${{ needs.fuzz.result }}"

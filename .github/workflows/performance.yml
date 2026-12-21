@@ -191,6 +191,8 @@ jobs:
     needs: [benchmark, performance-regression, profiling, memory-profiling]
     if: always()
     steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
     - name: Generate performance summary
       run: |
         echo "# Performance Test Summary" >> $GITHUB_STEP_SUMMARY
@@ -204,10 +206,6 @@ jobs:
 
     - name: Check overall status
       run: |
-        if [[ "${{ needs.benchmark.result }}" == "failure" || \
-              "${{ needs.performance-regression.result }}" == "failure" ]]; then
-          echo "❌ Performance tests failed!"
-          exit 1
-        else
-          echo "✅ Performance tests passed!"
-        fi
+        bash scripts/ci/status_gate.sh \
+          "benchmark=${{ needs.benchmark.result }}" \
+          "performance-regression=${{ needs.performance-regression.result }}"

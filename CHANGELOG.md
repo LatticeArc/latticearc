@@ -50,6 +50,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   mutant to fail. A synthetic fixture crate, unit tests and the
   `ffi-native-cleanup` CI job cover the engine.
 
+### Fixed
+
+- CI: the aggregate status checks passed when a job never ran. When no runner
+  picks a job up, GitHub reports its result as `abandoned`, and the checks looked
+  only for `failure`, or for `failure` and `cancelled`. All eight workflows with
+  such a check now use `scripts/ci/status_gate.sh`, which accepts `success` and
+  `skipped` and fails on everything else, and a lint keeps hand-written
+  comparisons out. The CI check now also requires the `changes` job; when it did
+  not run, the test jobs were skipped and the check passed.
+- The ML-KEM key generation slowdown test no longer fails when a shared machine
+  is briefly slow. It compares the fastest operations at the start and the end of
+  the run instead of the total time of two batches, and fails only if the
+  slowness lasts; the limit stays at three times.
+
 ## [0.20.1] - 2026-12-18
 
 ### Security
