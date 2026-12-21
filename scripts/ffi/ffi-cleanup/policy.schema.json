@@ -71,7 +71,7 @@
                 "properties": {
                   "package": {"type": "string"}, "version": {"type": "string"}, "path": {"type": "string"},
                   "patch": {"type": "string"}, "patch_sha256": {"$ref": "#/$defs/sha256"},
-                  "provenance": {"type": "string"}, "provenance_key": {"type": "string"}
+                  "provenance": {"type": "string"}, "provenance_key": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}}
                 }
               }
             ]

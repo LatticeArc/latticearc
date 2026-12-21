@@ -1,0 +1,872 @@
+diff -ruN a/Cargo.toml b/Cargo.toml
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -36,6 +36,8 @@
+ [features]
+ default = []
+ ffi-trace = []
++handle-ledger = []
++retire-observer = []
+ scaffolding-ffi-buffer-fns = []
+ tokio = ["dep:async-compat"]
+ wasm-unstable-single-threaded = []
+@@ -62,3 +64,7 @@
+ 
+ [dependencies.static_assertions]
+ version = "1.1.0"
++
++[dependencies.zeroize]
++version = "1.9.1"
++default-features = false
+diff -ruN a/src/ffi/handle.rs b/src/ffi/handle.rs
+--- a/src/ffi/handle.rs
++++ b/src/ffi/handle.rs
+@@ -58,7 +58,10 @@
+ 
+     /// Create a handle from an Arc
+     pub fn from_arc<T>(arc: Arc<T>) -> Self {
+-        Self::from_pointer(Arc::into_raw(arc))
++        let handle = Self::from_pointer(Arc::into_raw(arc));
++        #[cfg(feature = "handle-ledger")]
++        crate::handle_ledger::on_new(std::any::type_name::<T>(), handle.as_raw());
++        handle
+     }
+ 
+     /// Re-create an Arc from a handle
+@@ -68,6 +71,11 @@
+     /// * The handle must have been created from `Handle::from_arc`.
+     /// * The handle must only be used once
+     pub unsafe fn into_arc<T>(self) -> Arc<T> {
++        #[cfg(feature = "handle-ledger")]
++        if !crate::handle_ledger::on_consume(std::any::type_name::<T>(), self.as_raw()) {
++            // An unmatched free (ledger builds only): keep the Arc alive across the drop that follows.
++            Arc::increment_strong_count(self.as_pointer::<T>());
++        }
+         Arc::from_raw(self.as_pointer())
+     }
+ 
+@@ -84,6 +92,11 @@
+     /// * There must be no possibility for the handle to be dropped before the function the
+     ///   borrowed handle is passed to returns.
+     pub unsafe fn into_arc_borrowed<T>(self) -> Arc<T> {
++        // Ledger builds: the borrowed handle's balance is unchanged (the clone below is dropped by the caller), so this
++        // must not go through `clone_arc_handle`, which reports to the ledger.
++        #[cfg(feature = "handle-ledger")]
++        Arc::increment_strong_count(self.as_pointer::<T>());
++        #[cfg(not(feature = "handle-ledger"))]
+         self.clone_arc_handle::<T>();
+         Arc::from_raw(self.as_pointer())
+     }
+@@ -94,6 +107,8 @@
+     ///
+     /// The handle must have been created from `Handle::from_arc`.
+     pub unsafe fn clone_arc_handle<T>(&self) -> Self {
++        #[cfg(feature = "handle-ledger")]
++        crate::handle_ledger::on_clone(std::any::type_name::<T>(), self.as_raw());
+         Arc::increment_strong_count(self.as_pointer::<T>());
+         // This is safe because we just incremented the refcount.
+         Self(self.0)
+diff -ruN a/src/ffi/rustbuffer/retire_tests.rs b/src/ffi/rustbuffer/retire_tests.rs
+--- a/src/ffi/rustbuffer/retire_tests.rs
++++ b/src/ffi/rustbuffer/retire_tests.rs
+@@ -0,0 +1,254 @@
++//! Wipe-on-retire tests for the zeroizing `RustBuffer` patch series.
++//!
++//! Each test seeds an allocation with live bytes plus a nonzero sentinel in the
++//! spare capacity, runs one real runtime path, then reads the thread-local
++//! `retire_observer` log. The observer sees the allocation after the runtime has
++//! wiped it and before it is dropped, using safe code only.
++
++use super::retire_observer::{take, Retired};
++use super::*;
++use crate::ffi::RustCallStatusCode;
++use crate::test_util::TestError;
++use crate::{FfiConverter, Lift, Lower, UniFfiTag};
++use std::mem::ManuallyDrop;
++
++const SENTINEL: u8 = 0xa5;
++
++/// `live` followed by `spare` sentinel bytes of spare capacity.
++fn with_spare(mut live: Vec<u8>, spare: usize) -> Vec<u8> {
++    let len = live.len();
++    live.reserve_exact(spare);
++    let capacity = live.capacity();
++    live.resize(capacity, SENTINEL);
++    live.truncate(len);
++    live
++}
++
++fn serialized<T: Lower<UniFfiTag>>(value: T) -> Vec<u8> {
++    <T as Lower<UniFfiTag>>::lower_into_rust_buffer(value).destroy_into_vec()
++}
++
++/// The buffer for `bytes` plus the identity of its allocation.
++fn buffer(bytes: Vec<u8>) -> (RustBuffer, usize, usize) {
++    let rb = RustBuffer::from_vec(bytes);
++    let identity = (rb.data_pointer() as usize, rb.capacity());
++    (rb, identity.0, identity.1)
++}
++
++/// The one observation, which must describe the allocation `(address, capacity)`,
++/// wiped over its whole capacity.
++fn assert_one_full_wipe(address: usize, capacity: usize) -> Retired {
++    let observed = take();
++    assert_eq!(observed.len(), 1, "exactly one retired allocation");
++    let Some(retired) = observed.first().copied() else {
++        panic!("no observation");
++    };
++    assert_eq!(retired.address, address, "the buffer that was passed in");
++    assert_eq!(retired.capacity, capacity);
++    assert!(retired.full, "the whole capacity must be covered");
++    assert!(retired.all_zero, "every byte of the allocation is zero");
++    retired
++}
++
++fn secret_names() -> Vec<String> {
++    vec!["pattern-secret".to_owned(), "second-secret".to_owned()]
++}
++
++#[test]
++fn destroy_wipes_full_capacity_when_len_is_below_capacity() {
++    let (rb, address, capacity) = buffer(with_spare(vec![0x11; 7], 57));
++    assert!(capacity > 7);
++    rb.destroy();
++    let retired = assert_one_full_wipe(address, capacity);
++    assert_eq!(retired.len_before, 7);
++}
++
++#[test]
++fn destroy_wipes_full_capacity_when_len_is_zero() {
++    let (rb, address, capacity) = buffer(with_spare(Vec::new(), 32));
++    assert!(capacity >= 32);
++    rb.destroy();
++    let retired = assert_one_full_wipe(address, capacity);
++    assert_eq!(retired.len_before, 0);
++}
++
++#[test]
++fn exported_free_wipes_full_capacity() {
++    let (rb, address, capacity) = buffer(with_spare(vec![0x22; 9], 23));
++    let mut status = RustCallStatus::default();
++    uniffi_rustbuffer_free(rb, &mut status);
++    assert_eq!(status.code, RustCallStatusCode::Success);
++    assert_one_full_wipe(address, capacity);
++}
++
++#[test]
++fn destroy_into_vec_stays_a_pure_ownership_transfer() {
++    let (rb, address, capacity) = buffer(with_spare(vec![0x33; 5], 11));
++    let v = rb.destroy_into_vec();
++    assert_eq!((v.as_ptr() as usize, v.capacity()), (address, capacity));
++    assert_eq!(v, vec![0x33; 5]);
++    assert!(take().is_empty(), "no wipe on a transfer");
++}
++
++// Trait-default lift path (`Vec<T>` here; `Option`, tuples and errors use the same default).
++
++#[test]
++fn generic_lift_wipes_serialized_valid() {
++    let bytes = with_spare(serialized(secret_names()), 40);
++    let (rb, address, capacity) = buffer(bytes);
++    let lifted = <Vec<String> as Lift<UniFfiTag>>::try_lift_from_rust_buffer(rb)
++        .expect("a valid block must lift");
++    assert_eq!(lifted, secret_names(), "the decoded value stays intact");
++    assert_one_full_wipe(address, capacity);
++}
++
++#[test]
++fn generic_lift_wipes_serialized_truncated() {
++    let mut bytes = serialized(secret_names());
++    bytes.truncate(bytes.len() - 3);
++    let (rb, address, capacity) = buffer(with_spare(bytes, 40));
++    assert!(<Vec<String> as Lift<UniFfiTag>>::try_lift_from_rust_buffer(rb).is_err());
++    assert_one_full_wipe(address, capacity);
++}
++
++#[test]
++fn generic_lift_wipes_serialized_trailing() {
++    let mut bytes = serialized(secret_names());
++    bytes.push(0x7f);
++    let (rb, address, capacity) = buffer(with_spare(bytes, 40));
++    let error = <Vec<String> as Lift<UniFfiTag>>::try_lift_from_rust_buffer(rb)
++        .expect_err("trailing bytes must be refused");
++    assert_eq!(
++        error.to_string(),
++        "junk data left in buffer after lifting (count: 1)"
++    );
++    assert_one_full_wipe(address, capacity);
++}
++
++#[test]
++fn string_lift_moves_bytes_unwiped() {
++    let mut text = String::with_capacity(64);
++    text.push_str("moved, not copied");
++    let (rb, _, _) = buffer(text.into_bytes());
++    let lifted = <String as FfiConverter<UniFfiTag>>::try_lift(rb).expect("a string lifts");
++    assert_eq!(lifted, "moved, not copied");
++    assert!(take().is_empty(), "a top-level String lift must not wipe");
++}
++
++// Record/enum macro path: `ffi_converter_rust_buffer_lift_and_lower!` inlines its own `try_lift`.
++// `TestError` is implemented through that macro (see `lib.rs`, `test_util`).
++
++#[test]
++fn macro_lift_wipes_serialized_valid() {
++    let bytes = with_spare(serialized(TestError("macro-secret".into())), 40);
++    let (rb, address, capacity) = buffer(bytes);
++    let lifted = <TestError as FfiConverter<UniFfiTag>>::try_lift(rb).expect("a valid block lifts");
++    assert_eq!(lifted, TestError("macro-secret".into()));
++    assert_one_full_wipe(address, capacity);
++}
++
++#[test]
++fn macro_lift_wipes_serialized_truncated() {
++    let mut bytes = serialized(TestError("macro-secret".into()));
++    bytes.truncate(bytes.len() - 4);
++    let (rb, address, capacity) = buffer(with_spare(bytes, 40));
++    assert!(<TestError as FfiConverter<UniFfiTag>>::try_lift(rb).is_err());
++    assert_one_full_wipe(address, capacity);
++}
++
++#[test]
++fn macro_lift_wipes_serialized_trailing() {
++    let mut bytes = serialized(TestError("macro-secret".into()));
++    bytes.extend_from_slice(&[0x7f, 0x7e]);
++    let (rb, address, capacity) = buffer(with_spare(bytes, 40));
++    let error = <TestError as FfiConverter<UniFfiTag>>::try_lift(rb)
++        .expect_err("trailing bytes must be refused");
++    assert_eq!(
++        error.to_string(),
++        "junk data left in buffer after lifting (count: 2)"
++    );
++    assert_one_full_wipe(address, capacity);
++}
++
++#[test]
++fn macro_lower_is_unchanged_r3() {
++    // Known limit: the macro's `lower` still grows a `Vec::new()`. It must stay byte-identical
++    // to the stock encoding and must not retire anything.
++    let rb = <TestError as FfiConverter<UniFfiTag>>::lower(TestError("abc".into()));
++    assert_eq!(rb.destroy_into_vec(), [0, 0, 0, 3, b'a', b'b', b'c']);
++    assert!(take().is_empty());
++}
++
++#[test]
++fn guarded_lift_wipes_when_the_reader_panics() {
++    let (rb, address, capacity) = buffer(with_spare(vec![0x44; 6], 26));
++    let outcome = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
++        lift_from_rust_buffer_guarded(rb, |_cursor| -> anyhow::Result<()> {
++            panic!("reader failed")
++        })
++    }));
++    assert!(outcome.is_err());
++    assert_one_full_wipe(address, capacity);
++}
++
++// `uniffi_rustbuffer_reserve`
++
++fn refused_text(status: RustCallStatus) -> String {
++    <String as Lift<UniFfiTag>>::try_lift(ManuallyDrop::into_inner(status.error_buf))
++        .expect("the error buffer holds a string")
++}
++
++#[test]
++fn reserve_same_capacity_keeps_pointer() {
++    let (rb, address, capacity) = buffer(with_spare(vec![0x55; 4], 60));
++    let out = reserve_with(rb, 10, |_, _| panic!("a fitting reserve must not allocate"))
++        .unwrap_or_else(|_| panic!("a fitting reserve succeeds"));
++    assert_eq!(
++        (out.data_pointer() as usize, out.capacity()),
++        (address, capacity)
++    );
++    assert_eq!(out.destroy_into_vec(), vec![0x55; 4], "live bytes are kept");
++    assert!(
++        take().is_empty(),
++        "nothing is wiped when the buffer is kept"
++    );
++}
++
++#[test]
++fn reserve_growth_wipes_old_and_copies_live_bytes() {
++    let (rb, old_address, old_capacity) = buffer(with_spare(vec![0x66; 4], 4));
++    let out = reserve_with(rb, 100, try_alloc).unwrap_or_else(|_| panic!("growth succeeds"));
++    assert_ne!(out.data_pointer() as usize, old_address);
++    assert!(out.capacity() >= 104);
++    assert_one_full_wipe(old_address, old_capacity);
++    assert_eq!(
++        out.destroy_into_vec(),
++        vec![0x66; 4],
++        "live bytes are copied exactly"
++    );
++}
++
++#[test]
++fn reserve_overflow_consumes_and_reports_unexpected() {
++    let (rb, address, capacity) = buffer(with_spare(vec![0x77; 4], 12));
++    let mut status = RustCallStatus::default();
++    let out = uniffi_rustbuffer_reserve(rb, u64::MAX, &mut status);
++    assert_eq!(status.code, RustCallStatusCode::UnexpectedError);
++    assert!(out.data_pointer().is_null() || out.is_empty());
++    assert_eq!(refused_text(status), "rustbuffer reserve refused");
++    assert_one_full_wipe(address, capacity);
++}
++
++#[test]
++fn reserve_refusal_consumes_and_reports_unexpected() {
++    let (rb, address, capacity) = buffer(with_spare(vec![0x88; 4], 12));
++    let refusal = Vec::<u8>::new()
++        .try_reserve_exact(usize::MAX)
++        .expect_err("an impossible reservation is refused");
++    let outcome = reserve_with(rb, 100, move |_, _| Err(refusal));
++    match outcome {
++        Err(RustCallError::InternalError(text)) => assert_eq!(text, "rustbuffer reserve refused"),
++        _ => panic!("a refused allocation must be an internal error with the fixed text"),
++    }
++    assert_one_full_wipe(address, capacity);
++}
+diff -ruN a/src/ffi/rustbuffer.rs b/src/ffi/rustbuffer.rs
+--- a/src/ffi/rustbuffer.rs
++++ b/src/ffi/rustbuffer.rs
+@@ -2,7 +2,9 @@
+  * License, v. 2.0. If a copy of the MPL was not distributed with this
+  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
+ 
+-use crate::ffi::{rust_call, ForeignBytes, RustCallStatus};
++use crate::ffi::{rust_call, ForeignBytes, RustCallError, RustCallStatus};
++use std::collections::TryReserveError;
++use zeroize::Zeroize;
+ 
+ /// Support for passing an allocated-by-Rust buffer of bytes over the FFI.
+ ///
+@@ -188,7 +190,7 @@
+     /// Panics if called on an invalid struct obtained from foreign-language code,
+     /// which does not respect the invairiants on `len` and `capacity`.
+     pub fn destroy(self) {
+-        drop(self.destroy_into_vec());
++        retire(self.destroy_into_vec());
+     }
+ }
+ 
+@@ -263,15 +265,149 @@
+     additional: u64,
+     call_status: &mut RustCallStatus,
+ ) -> RustBuffer {
+-    rust_call(call_status, || {
+-        let additional: usize = additional
+-            .try_into()
+-            .expect("additional buffer length negative or overflowed");
+-        let mut v = buf.destroy_into_vec();
+-        v.reserve(additional);
+-        Ok(RustBuffer::from_vec(v))
+-    })
++    rust_call(call_status, || reserve_with(buf, additional, try_alloc))
+ }
++
++// The observer is for tests. A shipping build is release with debug assertions off and
++// `panic = "abort"` (the usual mobile release profile), and it must not compile this
++// feature in even if a manifest enables it by mistake. Test builds are exempt: they keep
++// debug assertions (`dev`, `fulltest`), or, for a plain `cargo test --release`, build the
++// dependencies with unwind. A shipping profile switched to `panic = "unwind"` would not trip
++// this guard; keep `panic = "abort"` in shipping profiles for that reason.
++#[cfg(all(feature = "retire-observer", not(debug_assertions), panic = "abort"))]
++compile_error!(
++    "the test-only wipe observer feature must not be built into a shipping (panic=abort, no debug assertions) build"
++);
++
++/// Test-only record of every `retire`d allocation (see `retire`).
++#[cfg(any(test, feature = "retire-observer"))]
++#[doc(hidden)]
++pub mod retire_observer {
++    use std::cell::RefCell;
++
++    /// What `retire` saw once the allocation was wiped, just before it was dropped.
++    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
++    pub struct Retired {
++        /// Address of the allocation.
++        pub address: usize,
++        /// Initialised length before the wipe.
++        pub len_before: usize,
++        /// Allocation capacity.
++        pub capacity: usize,
++        /// Whether the wiped length equals the capacity (the whole allocation was covered).
++        pub full: bool,
++        /// Whether every byte of the allocation was zero.
++        pub all_zero: bool,
++    }
++
++    thread_local! {
++        static LOG: RefCell<Vec<Retired>> = const { RefCell::new(Vec::new()) };
++    }
++
++    pub(super) fn record(v: &[u8], address: usize, len_before: usize, capacity: usize) {
++        if capacity == 0 {
++            return;
++        }
++        let entry = Retired {
++            address,
++            len_before,
++            capacity,
++            full: v.len() == capacity,
++            all_zero: v.iter().all(|b| *b == 0),
++        };
++        let _ = LOG.try_with(|log| log.borrow_mut().push(entry));
++    }
++
++    /// Drain this thread's observations, oldest first.
++    pub fn take() -> Vec<Retired> {
++        LOG.try_with(|log| std::mem::take(&mut *log.borrow_mut()))
++            .unwrap_or_default()
++    }
++}
++
++/// Owns a `Vec<u8>` taken out of a `RustBuffer` and wipes it on every exit path.
++///
++/// The drop runs on success, on early return and on unwind. `take` hands the allocation
++/// over untouched (a transfer, not a retirement) and leaves an empty `Vec` behind.
++struct Retiring(Vec<u8>);
++
++impl Retiring {
++    fn take(&mut self) -> Vec<u8> {
++        std::mem::take(&mut self.0)
++    }
++}
++
++impl Drop for Retiring {
++    fn drop(&mut self) {
++        retire(std::mem::take(&mut self.0));
++    }
++}
++
++/// Wipe an allocation over its whole capacity, then free it.
++///
++/// `resize` up to the capacity never reallocates (the target length equals the capacity), so
++/// spare capacity is initialised and the volatile `zeroize` covers every byte of the block.
++/// There is no classification and no branch on the contents: every buffer is treated alike.
++fn retire(mut v: Vec<u8>) {
++    #[cfg(any(test, feature = "retire-observer"))]
++    let len_before = v.len();
++    v.resize(v.capacity(), 0);
++    v.as_mut_slice().zeroize();
++    #[cfg(any(test, feature = "retire-observer"))]
++    retire_observer::record(&v, v.as_ptr() as usize, len_before, v.capacity());
++    drop(v);
++}
++
++/// Lift a value from a serialized `RustBuffer`, wiping the serialized bytes afterwards.
++///
++/// The block is wiped when `read` succeeds, when it fails, when the trailing-bytes check
++/// fails and when `read` unwinds. The decoded value is a separate allocation and is not
++/// touched. Error texts are those of the upstream lift.
++#[doc(hidden)]
++pub fn lift_from_rust_buffer_guarded<T>(
++    buf: RustBuffer,
++    read: impl FnOnce(&mut &[u8]) -> anyhow::Result<T>,
++) -> anyhow::Result<T> {
++    let serialized = Retiring(buf.destroy_into_vec());
++    let mut cursor = serialized.0.as_slice();
++    let value = read(&mut cursor)?;
++    match bytes::Buf::remaining(&cursor) {
++        0 => Ok(value),
++        n => anyhow::bail!("junk data left in buffer after lifting (count: {n})",),
++    }
++}
++
++/// The production allocation step of `reserve_with`: an exact, fallible reservation.
++fn try_alloc(v: &mut Vec<u8>, required: usize) -> Result<(), TryReserveError> {
++    v.try_reserve_exact(required)
++}
++
++/// `uniffi_rustbuffer_reserve` with an injectable allocation step (the seam for refusal tests).
++///
++/// The input buffer is consumed on every path. The old block is wiped once its live bytes are
++/// copied (or when the call is refused), so no unwiped block is left by growth. Overflow and a
++/// refused allocation are an `InternalError` with a fixed text that carries no buffer content.
++fn reserve_with(
++    buf: RustBuffer,
++    additional: u64,
++    alloc: impl FnOnce(&mut Vec<u8>, usize) -> Result<(), TryReserveError>,
++) -> Result<RustBuffer, RustCallError> {
++    let refused = || RustCallError::InternalError(String::from("rustbuffer reserve refused"));
++    let mut old = Retiring(buf.destroy_into_vec());
++    let additional = usize::try_from(additional).map_err(|_| refused())?;
++    let required = old.0.len().checked_add(additional).ok_or_else(refused)?;
++    if required <= old.0.capacity() {
++        return Ok(RustBuffer::from_vec(old.take()));
++    }
++    let mut new = Retiring(Vec::new());
++    alloc(&mut new.0, required).map_err(|_| refused())?;
++    new.0.extend_from_slice(&old.0);
++    drop(old);
++    Ok(RustBuffer::from_vec(new.take()))
++}
++
++#[cfg(test)]
++mod retire_tests;
+ 
+ #[cfg(test)]
+ mod test {
+diff -ruN a/src/ffi_converter_traits.rs b/src/ffi_converter_traits.rs
+--- a/src/ffi_converter_traits.rs
++++ b/src/ffi_converter_traits.rs
+@@ -52,9 +52,6 @@
+ 
+ use std::{borrow::Borrow, mem::ManuallyDrop, sync::Arc};
+ 
+-use anyhow::bail;
+-use bytes::Buf;
+-
+ use crate::{
+     FfiDefault, Handle, LiftArgsError, MetadataBuffer, Result, RustBuffer, RustCallError,
+     RustCallStatus, RustCallStatusCode, UnexpectedUniFFICallbackError,
+@@ -229,13 +226,7 @@
+ 
+     /// Convenience method
+     fn try_lift_from_rust_buffer(v: RustBuffer) -> Result<Self> {
+-        let vec = v.destroy_into_vec();
+-        let mut buf = vec.as_slice();
+-        let value = Self::try_read(&mut buf)?;
+-        match Buf::remaining(&buf) {
+-            0 => Ok(value),
+-            n => bail!("junk data left in buffer after lifting (count: {n})",),
+-        }
++        crate::ffi::lift_from_rust_buffer_guarded(v, Self::try_read)
+     }
+ }
+ 
+@@ -621,15 +612,22 @@
+             // converts the wide pointer into a normal pointer.
+ 
+             fn new_handle(value: ::std::sync::Arc<Self>) -> $crate::Handle {
+-                $crate::Handle::from_pointer(::std::sync::Arc::into_raw(::std::sync::Arc::new(value)))
++                let handle = $crate::Handle::from_pointer(::std::sync::Arc::into_raw(::std::sync::Arc::new(value)));
++                $crate::handle_ledger::on_new(::std::any::type_name::<Self>(), handle.as_raw());
++                handle
+             }
+ 
+             unsafe fn clone_handle(handle: $crate::Handle) -> $crate::Handle {
++                $crate::handle_ledger::on_clone(::std::any::type_name::<Self>(), handle.as_raw());
+                 ::std::sync::Arc::<::std::sync::Arc<Self>>::increment_strong_count(handle.as_pointer::<::std::sync::Arc<Self>>());
+                 handle
+             }
+ 
+             unsafe fn consume_handle(handle: $crate::Handle) -> ::std::sync::Arc<Self> {
++                if !$crate::handle_ledger::on_consume(::std::any::type_name::<Self>(), handle.as_raw()) {
++                    // An unmatched free (ledger builds only): keep the Arc alive across the drop below.
++                    ::std::sync::Arc::<::std::sync::Arc<Self>>::increment_strong_count(handle.as_pointer::<::std::sync::Arc<Self>>());
++                }
+                 ::std::sync::Arc::<Self>::clone(
+                     &std::sync::Arc::<::std::sync::Arc::<Self>>::from_raw(handle.as_pointer::<::std::sync::Arc<Self>>())
+                 )
+diff -ruN a/src/handle_ledger.rs b/src/handle_ledger.rs
+--- a/src/handle_ledger.rs
++++ b/src/handle_ledger.rs
+@@ -0,0 +1,261 @@
++//! Test-only ledger of Rust object handles (`handle-ledger`, off by default).
++//!
++//! Every Rust-owned object handle is created by `HandleAlloc::new_handle`, duplicated by `clone_handle` and released by
++//! `consume_handle` (the generated `*_free_*` functions call it once per release). With the feature on, those three
++//! methods report to this ledger: a per-handle balance (new and clone add one, consume removes one) and global counters.
++//! A consume with no balance (a stale or repeated free) is counted as `unmatched_frees`, and the caller then adds the
++//! strong count back first (`on_consume` returns `false`) so a testing control that deliberately frees twice cannot
++//! corrupt memory it still owns. Foreign-owned handles (odd values) are not Rust allocations and are ignored.
++//!
++//! The `vf_ledger_*` C symbols let a native test read the counts without any generated binding. Without the feature the
++//! hooks are empty `#[inline(always)]` functions and none of the rest exists. A release
++//! check should refuse a shipped artifact that contains a `vf_ledger_` symbol.
++
++#[cfg(feature = "handle-ledger")]
++mod ledger {
++    use std::collections::HashMap;
++    use std::sync::atomic::{AtomicU64, Ordering};
++    use std::sync::{Arc, Mutex, MutexGuard};
++
++    struct State {
++        live: HashMap<u64, (&'static str, i64)>,
++        created: HashMap<&'static str, u64>,
++        unmatched_free: HashMap<&'static str, u64>,
++        unmatched_clone: HashMap<&'static str, u64>,
++        /// The last `EVENT_CAP` events, oldest first: `(kind, type, handle)` with kind N(ew), C(lone), F(ree), U(nmatched free).
++        /// Per type: (new, clone, consume) call counts.
++        stats: HashMap<&'static str, (u64, u64, u64)>,
++        events: std::collections::VecDeque<(char, &'static str, u64)>,
++    }
++
++    const EVENT_CAP: usize = 16384;
++
++    impl State {
++        fn event(&mut self, kind: char, name: &'static str, handle: u64) {
++            if self.events.len() == EVENT_CAP {
++                self.events.pop_front();
++            }
++            self.events.push_back((kind, name, handle));
++        }
++    }
++
++    static STATE: Mutex<Option<State>> = Mutex::new(None);
++    static CREATED: AtomicU64 = AtomicU64::new(0);
++    static CLONES: AtomicU64 = AtomicU64::new(0);
++    static FREES: AtomicU64 = AtomicU64::new(0);
++    static UNMATCHED_FREES: AtomicU64 = AtomicU64::new(0);
++    static UNMATCHED_CLONES: AtomicU64 = AtomicU64::new(0);
++
++    fn state() -> MutexGuard<'static, Option<State>> {
++        let mut guard = STATE.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
++        if guard.is_none() {
++            *guard = Some(State { live: HashMap::new(), created: HashMap::new(), unmatched_free: HashMap::new(), unmatched_clone: HashMap::new(), stats: HashMap::new(), events: std::collections::VecDeque::new() });
++        }
++        guard
++    }
++
++    pub fn on_new(type_name: &'static str, handle: u64) {
++        if handle & 1 == 1 {
++            return;
++        }
++        CREATED.fetch_add(1, Ordering::SeqCst);
++        if let Some(s) = state().as_mut() {
++            s.live.insert(handle, (type_name, 1));
++            *s.created.entry(type_name).or_insert(0) += 1;
++            s.event('N', type_name, handle);
++            s.stats.entry(type_name).or_default().0 += 1;
++        }
++    }
++
++    pub fn on_clone(type_name: &'static str, handle: u64) {
++        if handle & 1 == 1 {
++            return;
++        }
++        CLONES.fetch_add(1, Ordering::SeqCst);
++        if let Some(s) = state().as_mut() {
++            s.event('C', type_name, handle);
++            s.stats.entry(type_name).or_default().1 += 1;
++            match s.live.get_mut(&handle) {
++                Some(entry) if entry.1 > 0 => entry.1 += 1,
++                _ => {
++                    UNMATCHED_CLONES.fetch_add(1, Ordering::SeqCst);
++                    *s.unmatched_clone.entry(type_name).or_insert(0) += 1;
++                    s.live.insert(handle, (type_name, 1));
++                }
++            }
++        }
++    }
++
++    /// `true` when the consume matches a live balance; `false` records an unmatched free.
++    pub fn on_consume(type_name: &'static str, handle: u64) -> bool {
++        if handle & 1 == 1 {
++            return true;
++        }
++        FREES.fetch_add(1, Ordering::SeqCst);
++        if let Some(s) = state().as_mut() {
++            s.event('F', type_name, handle);
++            s.stats.entry(type_name).or_default().2 += 1;
++            if let Some(entry) = s.live.get_mut(&handle) {
++                if entry.1 > 0 {
++                    entry.1 -= 1;
++                    if entry.1 == 0 {
++                        s.live.remove(&handle);
++                    }
++                    return true;
++                }
++            }
++        }
++        UNMATCHED_FREES.fetch_add(1, Ordering::SeqCst);
++        if let Some(s) = state().as_mut() {
++            *s.unmatched_free.entry(type_name).or_insert(0) += 1;
++            s.event('U', type_name, handle);
++        }
++        false
++    }
++
++    fn name_matches(ptr: *const u8, len: usize) -> Option<String> {
++        if ptr.is_null() || len > 256 {
++            return None;
++        }
++        // SAFETY: the caller passes a readable UTF-8 span of `len` bytes (test-only export).
++        let bytes = unsafe { std::slice::from_raw_parts(ptr, len) };
++        std::str::from_utf8(bytes).ok().map(str::to_owned)
++    }
++
++    /// Clears the ledger and counters. Call at the start of a scenario.
++    #[unsafe(no_mangle)]
++    pub extern "C" fn vf_ledger_reset() {
++        *STATE.lock().unwrap_or_else(|p| p.into_inner()) = None;
++        for c in [&CREATED, &CLONES, &FREES, &UNMATCHED_FREES, &UNMATCHED_CLONES] {
++            c.store(0, Ordering::SeqCst);
++        }
++    }
++    /// `new_handle` calls since reset.
++    #[unsafe(no_mangle)]
++    pub extern "C" fn vf_ledger_created() -> u64 {
++        CREATED.load(Ordering::SeqCst)
++    }
++    /// `clone_handle` calls since reset.
++    #[unsafe(no_mangle)]
++    pub extern "C" fn vf_ledger_clones() -> u64 {
++        CLONES.load(Ordering::SeqCst)
++    }
++    /// `consume_handle` calls since reset.
++    #[unsafe(no_mangle)]
++    pub extern "C" fn vf_ledger_frees() -> u64 {
++        FREES.load(Ordering::SeqCst)
++    }
++    /// Consumes that had no live balance (a repeated or stale free).
++    #[unsafe(no_mangle)]
++    pub extern "C" fn vf_ledger_unmatched_frees() -> u64 {
++        UNMATCHED_FREES.load(Ordering::SeqCst)
++    }
++    /// Clones of a handle with no live balance.
++    #[unsafe(no_mangle)]
++    pub extern "C" fn vf_ledger_unmatched_clones() -> u64 {
++        UNMATCHED_CLONES.load(Ordering::SeqCst)
++    }
++    /// Sum of live balances over all Rust handles.
++    #[unsafe(no_mangle)]
++    pub extern "C" fn vf_ledger_total_live() -> u64 {
++        state().as_ref().map_or(0, |s| s.live.values().map(|e| e.1.max(0) as u64).sum())
++    }
++    /// Sum of live balances for handle types whose Rust type name contains the given UTF-8 text.
++    #[unsafe(no_mangle)]
++    pub extern "C" fn vf_ledger_live_for(name: *const u8, len: usize) -> u64 {
++        let Some(needle) = name_matches(name, len) else { return 0 };
++        state().as_ref().map_or(0, |s| {
++            s.live.values().filter(|e| e.0.contains(needle.as_str())).map(|e| e.1.max(0) as u64).sum()
++        })
++    }
++    /// `new_handle` calls for handle types whose Rust type name contains the given UTF-8 text.
++    #[unsafe(no_mangle)]
++    pub extern "C" fn vf_ledger_created_for(name: *const u8, len: usize) -> u64 {
++        let Some(needle) = name_matches(name, len) else { return 0 };
++        state().as_ref().map_or(0, |s| s.created.iter().filter(|(k, _)| k.contains(needle.as_str())).map(|(_, v)| *v).sum())
++    }
++
++    /// Writes a text report (`live|unmatched_free|unmatched_clone|stat <type> ...` lines and the `event` history of the live or
++    /// unmatched handles, or of every handle when `all_events` is nonzero) into `buf` (capacity `cap`) and returns
++    /// the full length; a caller with a short buffer sees a prefix. For failure messages only.
++    #[unsafe(no_mangle)]
++    pub extern "C" fn vf_ledger_report(buf: *mut u8, cap: usize, all_events: u8) -> usize {
++        let mut text = String::new();
++        if let Some(s) = state().as_ref() {
++            let mut live: HashMap<&str, i64> = HashMap::new();
++            for (name, balance) in s.live.values() {
++                *live.entry(name).or_insert(0) += balance;
++            }
++            for (label, map) in [("unmatched_free", &s.unmatched_free), ("unmatched_clone", &s.unmatched_clone)] {
++                for (name, n) in map {
++                    text.push_str(&format!("{label} {name} {n}\n"));
++                }
++            }
++            for (name, n) in live {
++                text.push_str(&format!("live {name} {n}\n"));
++            }
++            for (name, (new, clone, free)) in &s.stats {
++                text.push_str(&format!("stat {name} new={new} clone={clone} free={free}\n"));
++            }
++            // The full history of every handle that is still live or had an unmatched free (within the event window).
++            let interesting: std::collections::HashSet<u64> = s
++                .live
++                .keys()
++                .copied()
++                .chain(s.events.iter().filter(|e| e.0 == 'U').map(|e| e.2))
++                .collect();
++            for (kind, name, handle) in s.events.iter().filter(|e| all_events != 0 || interesting.contains(&e.2)) {
++                text.push_str(&format!("event {kind} {handle:x} {name}\n"));
++            }
++        }
++        let bytes = text.as_bytes();
++        if !buf.is_null() {
++            let n = bytes.len().min(cap);
++            // SAFETY: the caller passes a writable span of `cap` bytes (test-only export); `n <= cap`.
++            unsafe { std::ptr::copy_nonoverlapping(bytes.as_ptr(), buf, n) };
++        }
++        bytes.len()
++    }
++
++    struct Probe;
++    static KEEP: Mutex<Vec<Arc<Probe>>> = Mutex::new(Vec::new());
++
++    /// Positive control: lowers a fresh handle (balance 1) while Rust keeps one more strong count, so a deliberate
++    /// repeat of `vf_ledger_control_free` is memory-safe.
++    #[unsafe(no_mangle)]
++    pub extern "C" fn vf_ledger_control_new() -> u64 {
++        let probe = Arc::new(Probe);
++        KEEP.lock().unwrap_or_else(|p| p.into_inner()).push(Arc::clone(&probe));
++        <Probe as crate::HandleAlloc<()>>::new_handle(probe).as_raw()
++    }
++    /// Positive control: releases a control handle exactly as a generated `*_free_*` function does.
++    #[unsafe(no_mangle)]
++    pub extern "C" fn vf_ledger_control_free(handle: u64) {
++        let handle = crate::Handle::from_raw_unchecked(handle);
++        // SAFETY: only called with `vf_ledger_control_new` handles; a repeat is compensated in `consume_handle`.
++        drop(unsafe { <Probe as crate::HandleAlloc<()>>::consume_handle(handle) });
++    }
++    /// Drops the strong counts `vf_ledger_control_new` kept.
++    #[unsafe(no_mangle)]
++    pub extern "C" fn vf_ledger_control_release_keep() {
++        KEEP.lock().unwrap_or_else(|p| p.into_inner()).clear();
++    }
++}
++
++#[cfg(feature = "handle-ledger")]
++pub use ledger::*;
++
++/// Hook for `new_handle` (empty without the `handle-ledger` feature).
++#[cfg(not(feature = "handle-ledger"))]
++#[inline(always)]
++pub fn on_new(_type_name: &'static str, _handle: u64) {}
++/// Hook for `clone_handle` (empty without the `handle-ledger` feature).
++#[cfg(not(feature = "handle-ledger"))]
++#[inline(always)]
++pub fn on_clone(_type_name: &'static str, _handle: u64) {}
++/// Hook for `consume_handle` (always `true` without the `handle-ledger` feature).
++#[cfg(not(feature = "handle-ledger"))]
++#[inline(always)]
++pub fn on_consume(_type_name: &'static str, _handle: u64) -> bool {
++    true
++}
+diff -ruN a/src/lib.rs b/src/lib.rs
+--- a/src/lib.rs
++++ b/src/lib.rs
+@@ -32,6 +32,15 @@
+ 
+ #![warn(rust_2018_idioms, unused_qualifications)]
+ 
++/// Revision marker of the zeroizing-`RustBuffer` patch series carried by this vendored runtime.
++///
++/// The registry `uniffi_core` does not define it. A downstream crate that
++/// asserts on this constant (through the `uniffi` re-export) fails to compile
++/// when it is built against the registry runtime or against a different patch
++/// revision, so a missing `[patch.crates-io]` entry cannot go unnoticed.
++#[doc(hidden)]
++pub const ZEROIZING_RUSTBUFFER_PATCH: u32 = 2;
++
+ /// Print out tracing information for FFI calls if the `ffi-trace` feature is enabled
+ #[cfg(feature = "ffi-trace")]
+ #[macro_export]
+@@ -80,6 +89,8 @@
+ mod custom_types;
+ pub mod ffi;
+ mod ffi_converter_impls;
++#[doc(hidden)]
++pub mod handle_ledger;
+ mod ffi_converter_traits;
+ pub mod metadata;
+ pub mod oneshot;
+@@ -214,15 +225,10 @@
+         }
+ 
+         fn try_lift(buf: $crate::RustBuffer) -> $crate::Result<Self> {
+-            let vec = buf.destroy_into_vec();
+-            let mut buf = vec.as_slice();
+-            let value = <Self as $crate::FfiConverter<$uniffi_tag>>::try_read(&mut buf)?;
+-            match $crate::deps::bytes::Buf::remaining(&buf) {
+-                0 => ::std::result::Result::Ok(value),
+-                n => $crate::deps::anyhow::bail!(
+-                    "junk data left in buffer after lifting (count: {n})",
+-                ),
+-            }
++            $crate::lift_from_rust_buffer_guarded(
++                buf,
++                <Self as $crate::FfiConverter<$uniffi_tag>>::try_read,
++            )
+         }
+     };
+ }

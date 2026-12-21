@@ -6,7 +6,8 @@ members = [
     "tests",
 ]
 # Exclude fuzz crate from workspace builds (uses libfuzzer-sys which requires nightly)
-exclude = ["fuzz"]
+# Exclude the vendored UniFFI crates: they are patched upstream code (vendor/README.md)
+exclude = ["fuzz", "vendor"]
 resolver = "3"
 
 [workspace.package]
@@ -413,3 +414,10 @@ hkdf = { version = "=0.13.0" }
  codegen-units = 1
  opt-level = 3
 overflow-checks = true
+
+# latticearc-ffi builds on UniFFI's runtime and macros with our changes: every
+# buffer that crosses the language boundary is wiped before it is freed. See
+# vendor/README.md. This does not affect the published `latticearc` crate.
+[patch.crates-io]
+uniffi_core = { path = "vendor/uniffi_core" }
+uniffi_macros = { path = "vendor/uniffi_macros" }

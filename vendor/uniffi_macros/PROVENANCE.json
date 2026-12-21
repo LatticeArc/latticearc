@@ -1,0 +1,15 @@
+{
+  "package": "uniffi_macros",
+  "version": "0.33.0",
+  "source": "https://crates.io",
+  "archive_checksum": "892e82e7b88e0867998216064a004a1588b5faa93423f3bbfcaf51a32762614e",
+  "license": "MPL-2.0",
+  "modifications": "Adds opt-in attributes for secret bytes at the boundary: foreign_return_lift (synchronous foreign trait returns) and owned_boundary (method results and callback arguments). Code that does not use them expands as upstream.",
+  "removed_upstream_files": [
+    "Cargo.lock"
+  ],
+  "product_patch": {
+    "path": "PRODUCT.patch",
+    "sha256": "6968ba5421ea9c1883b12badc5b07dd521bc1c745551d3df9bff9199b78df75c"
+  }
+}

@@ -1,7 +1,8 @@
 # Swift and Kotlin bindings (`latticearc-ffi`)
 
 `latticearc-ffi` exposes the LatticeArc mobile-core APIs to Swift and Kotlin
-through [UniFFI](https://mozilla.github.io/uniffi-rs/) 0.32. The Rust crate is
+through [UniFFI](https://mozilla.github.io/uniffi-rs/) 0.33, built on the modified
+runtime and macros in [`vendor/`](../vendor/README.md). The Rust crate is
 the single source of truth: its proc-macro attributes define the C ABI, and
 the `uniffi-bindgen` binary built from the same crate generates the Swift and
 Kotlin sources, so bindings and library can never disagree on a signature or

@@ -52,6 +52,10 @@ What is wiped:
   Rust-allocated argument buffer and zero the scratch array afterwards.
 - **Secret arguments (Kotlin).** No foreign copy exists to wipe: the bindings write
   straight into the Rust-allocated argument buffer.
+- **Boundary buffers in UniFFI's Rust runtime.** This crate builds on the modified
+  UniFFI in [`vendor/`](../vendor/README.md). It wipes a serialised argument once it
+  is read, whether reading succeeds or fails, and wipes every buffer over its whole
+  capacity before freeing it.
 - **In Rust.** Every function and constructor that receives secret bytes takes
   ownership of them in a zeroizing container before anything can fail. They are
   wiped on every return path, success or error.
@@ -70,14 +74,12 @@ What is not wiped:
   Kotlin `ByteArray` for that result are dropped without zeroing. It takes a buffer
   the bindings cannot decode, such as one from a library build that does not match
   them.
-- **UniFFI's Rust-side copies.** `uniffi_core` 0.33 copies each argument out of its
-  buffer when it lifts an argument or a record, and frees that buffer without
-  zeroing it. When it lowers a return value, it serialises into a growing `Vec`.
-  Earlier allocations from that growth, and the plain `Vec<u8>` that the export
-  returns, are freed without zeroing. The final return buffer is the one the foreign
-  side zeroes, as described above.
+- **Growth while a result is serialised.** When UniFFI lowers a return value, it
+  serialises into a growing `Vec`. Earlier allocations from that growth, and the
+  plain `Vec<u8>` that the export returns, are freed without zeroing.
 - **Runtime and OS copies.** This includes Swift copy-on-write, the Kotlin and JVM
   garbage collector, JNA, registers, swap, core dumps and hibernation images. Use
   the memory-lock status and platform controls where these matter.
 
-License: Apache-2.0, like the rest of the workspace. UniFFI itself is MPL-2.0.
+License: Apache-2.0, like the rest of the workspace. UniFFI is MPL-2.0; the source of
+our modified copy is in [`vendor/`](../vendor/README.md).

@@ -11,6 +11,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Security
 
+- `latticearc-ffi` now builds on a modified UniFFI 0.33 runtime, published in
+  `vendor/` under MPL-2.0. It wipes a serialised argument after reading it, on
+  success and on error, and wipes every boundary buffer over its whole capacity
+  before freeing it. The unmodified runtime freed those buffers without zeroing.
+  The build stops if the modified runtime is missing, and CI proves that each
+  vendored crate is the crates.io package plus its `PRODUCT.patch`. The published
+  `latticearc` crate is unchanged.
 - `latticearc-ffi`: the generated Swift and Kotlin bindings now go through a
   reviewed native-cleanup step (`scripts/ffi/ffi_cleanup.py`) before they ship.
   Swift and Kotlin zero each Rust-allocated buffer that returns a secret

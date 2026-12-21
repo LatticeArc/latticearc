@@ -1814,14 +1814,13 @@ dependencies = [
 [[package]]
 name = "uniffi_core"
 version = "0.33.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "dcc9bbafb4b538edcfd917ad8d3cc3ad2475fe05d6da7992df17558421d9a9a3"
 dependencies = [
  "anyhow",
  "async-trait",
  "bytes",
  "once_cell",
  "static_assertions",
+ "zeroize",
 ]
 
 [[package]]
@@ -1840,8 +1839,6 @@ dependencies = [
 [[package]]
 name = "uniffi_macros"
 version = "0.33.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "892e82e7b88e0867998216064a004a1588b5faa93423f3bbfcaf51a32762614e"
 dependencies = [
  "camino",
  "fs-err",

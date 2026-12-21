@@ -74,6 +74,7 @@ jobs:
             - 'latticearc/**'
             - 'latticearc-ffi/**'
             - 'scripts/ffi/**'
+            - 'vendor/**'
             - 'tests/**'
             - 'Cargo.toml'
             - 'Cargo.lock'
@@ -499,6 +500,12 @@ jobs:
 
     - name: Engine tests
       run: python3 -I -m unittest discover -s scripts/ffi/tests -p 'test_*.py' -v
+
+    - name: The vendored UniFFI crates are the published packages plus their patches
+      run: python3 -I scripts/ffi/check_vendored_uniffi.py
+
+    - name: Tests of the vendored UniFFI crates
+      run: scripts/ffi/test-vendored-uniffi.sh
 
     - name: The fixture bindings are what UniFFI generates
       run: scripts/ffi/tests/fixture/regenerate.sh --check

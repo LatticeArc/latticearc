@@ -387,3 +387,6 @@ Stored data is treated differently from the API: the formats listed in [WIRE_FOR
 ## License & Contributing
 
 Apache 2.0 — see [LICENSE](LICENSE). Contributions welcome; see [CONTRIBUTING.md](CONTRIBUTING.md).
+
+The modified UniFFI crates in [`vendor/`](vendor/README.md) stay under the Mozilla Public License 2.0. They are
+used by the Swift and Kotlin bindings only, not by the published `latticearc` crate.

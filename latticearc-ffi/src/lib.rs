@@ -34,6 +34,12 @@
 
 uniffi::setup_scaffolding!();
 
+// The bindings must run on the UniFFI runtime in `vendor/`, which wipes every
+// buffer at the language boundary before freeing it. crates.io's `uniffi_core`
+// does not define this marker, so a build without the workspace's
+// `[patch.crates-io]` table stops here. A new patch revision changes the value.
+const _: () = assert!(::uniffi::ZEROIZING_RUSTBUFFER_PATCH == 2);
+
 mod aead;
 mod error;
 mod kdf;

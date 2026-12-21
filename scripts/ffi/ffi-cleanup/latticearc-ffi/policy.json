@@ -18,7 +18,32 @@
       "version": "0.33.0",
       "checksum": "ce7d75a679688cd81f926e032fd5240319157193bbae971376cb3136e2a799f7"
     },
-    "vendored": [],
+    "vendored": [
+      {
+        "package": "uniffi_core",
+        "version": "0.33.0",
+        "path": "vendor/uniffi_core",
+        "patch": "vendor/uniffi_core/PRODUCT.patch",
+        "patch_sha256": "0e1a90dc01beb067cc8c146eb0a40c3584a76430dd3a7fc579b9a90c3349cb12",
+        "provenance": "vendor/uniffi_core/PROVENANCE.json",
+        "provenance_key": [
+          "product_patch",
+          "sha256"
+        ]
+      },
+      {
+        "package": "uniffi_macros",
+        "version": "0.33.0",
+        "path": "vendor/uniffi_macros",
+        "patch": "vendor/uniffi_macros/PRODUCT.patch",
+        "patch_sha256": "6968ba5421ea9c1883b12badc5b07dd521bc1c745551d3df9bff9199b78df75c",
+        "provenance": "vendor/uniffi_macros/PROVENANCE.json",
+        "provenance_key": [
+          "product_patch",
+          "sha256"
+        ]
+      }
+    ],
     "registry": [
       {
         "package": "askama",
@@ -46,19 +71,9 @@
         "checksum": "555ca4a960ec148b0448352af0e06b41c11c553c544cf729d6309ce5fc31841b"
       },
       {
-        "package": "uniffi_core",
-        "version": "0.33.0",
-        "checksum": "dcc9bbafb4b538edcfd917ad8d3cc3ad2475fe05d6da7992df17558421d9a9a3"
-      },
-      {
         "package": "uniffi_internal_macros",
         "version": "0.33.0",
         "checksum": "7a13da6d52fb64a98183c1b6ce8b37ad01acda03c352236ee57955f2284009bc"
-      },
-      {
-        "package": "uniffi_macros",
-        "version": "0.33.0",
-        "checksum": "892e82e7b88e0867998216064a004a1588b5faa93423f3bbfcaf51a32762614e"
       },
       {
         "package": "uniffi_meta",
