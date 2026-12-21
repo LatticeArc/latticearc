@@ -327,7 +327,8 @@ jobs:
           # gates that looked for `failure` (or `cancelled`) passed with it.
           bash scripts/ci/status_gate.sh --self-test
           PATTERN='(needs\.[A-Za-z0-9_-]+\.result *\}\}"?|_RESULT"?|\$\{?result\}?"?) *[!=]=? *"?(success|failure|cancelled|skipped|abandoned)'
-          if ! echo '[[ "${{ needs.a.result }}" == "failure" ]]' | grep -qE "$PATTERN"; then
+          # Written in two parts: GitHub replaces a complete expression before the step runs.
+          if ! printf '[[ "$%s needs.a.result }}" == "failure" ]]\n' '{{' | grep -qE "$PATTERN"; then
             echo "::error::the pattern no longer finds a hand-written comparison"
             exit 1
           fi
