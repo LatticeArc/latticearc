@@ -9,8 +9,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.20.2] - 2026-12-23
+
 ### Security
 
+- ML-DSA moves to `fips204` 0.5.2 for RUSTSEC-2026-0707: on some targets
+  (Cortex-M, RISC-V, s390x, big-endian PowerPC, i586) the compiler turned masks
+  on secret coefficients into branches. The advisory lists x86_64 and aarch64
+  release builds as not affected, and knows of no attack. Keys and signatures
+  are unchanged.
 - `latticearc-ffi` now builds on a modified UniFFI 0.33 runtime, published in
   `vendor/` under MPL-2.0. It wipes a serialised argument after reading it, on
   success and on error, and wipes every boundary buffer over its whole capacity

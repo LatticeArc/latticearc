@@ -1,7 +1,7 @@
 # FIPS 140-3 Security Policy
 
 **Module Name**: LatticeArc Cryptographic Module
-**Module Version**: 0.20.1
+**Module Version**: 0.20.2
 
 > CI gate `fips-policy-version` (`lint-extras.yml`) enforces that this
 > stamp matches `[workspace.package].version` in `Cargo.toml` exactly.
@@ -30,7 +30,7 @@
 | Field | Value |
 |-------|-------|
 | Module Name | LatticeArc Cryptographic Module |
-| Module Version | 0.20.1 |
+| Module Version | 0.20.2 |
 | Module Type | Software library |
 | Security Level | Level 1 (overall) |
 | Language | Rust (edition 2024, MSRV 1.100) |
@@ -322,6 +322,7 @@ Not applicable — software-only module (FIPS 140-3 Level 1).
 
 | Version | Date | Changes |
 |---------|------|---------|
+| 0.20.2 | 2026-12-23 | **No change to the power-up self-tests; no new algorithm.** ML-DSA moves to `fips204` 0.5.2 for RUSTSEC-2026-0707 (on some targets the compiler turned masks on secret coefficients into branches; the advisory lists x86_64 and aarch64 release builds as not affected). Keys and signatures are byte-for-byte unchanged. No other dependency of the `latticearc` crate changes. |
 | 0.20.1 | 2026-12-18 | **No change to the power-up self-tests; no new algorithm.** ML-DSA moves to `fips204` 0.5.1 for two security fixes in builds with overflow checks (RUSTSEC-2026-0682 / GHSA-qm6h-6xvj-x26r, GHSA-76g4-mq38-7mcv). Keys and signatures are byte-for-byte unchanged; a stored secret key with an out-of-range coefficient is now refused, and signing stops after 814 attempts, both with the existing opaque signing error. SLH-DSA moves to `fips205` 0.5.0 (byte-for-byte unchanged). Every other dependency moves to its newest release, including `aws-lc-fips-sys` 0.14.5 → 0.14.6. |
 | 0.20.0 | 2026-12-14 | **No change to the power-up self-tests; no new algorithm; no change to any cryptographic algorithm or its behaviour.** Dependency refresh only: the lockfile moves `aws-lc-rs` 1.19.0 → 1.20.0 (`aws-lc-fips-sys` 0.14.4 → 0.14.5) and clears advisories in `curve25519-dalek` and `serde_json`. |
 | 0.19.0 | 2026-11-18 | **No change to the power-up self-tests; no new algorithm; no change to any cryptographic algorithm or its behaviour.** Minimum supported Rust version raised from 1.99 to 1.100 (the development toolchain since 0.17.0). |

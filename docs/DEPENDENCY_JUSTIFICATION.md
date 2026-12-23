@@ -1,7 +1,7 @@
 # Dependency Justification Document
 
 **Project:** LatticeArc - Post-Quantum Cryptography Library
-**Version:** 0.20.1
+**Version:** 0.20.2
 **Date:** 2026-12-18 (release commit)
 **SBOM Format:** CycloneDX 1.5, SPDX 2.3
 
@@ -12,7 +12,7 @@ All dependencies vetted for security (audits, memory safety), licensing (Apache/
 ```mermaid
 flowchart TB
     subgraph "latticearc"
-        LA[LatticeArc 0.20.1 target]
+        LA[LatticeArc 0.20.2 target]
     end
 
     subgraph "FIPS-Validated"
@@ -20,7 +20,7 @@ flowchart TB
     end
 
     subgraph "NIST PQ Signatures"
-        F204["fips204 0.5.1\nML-DSA"]
+        F204["fips204 0.5.2\nML-DSA"]
         F205["fips205 0.5.0\nSLH-DSA"]
         FNDSA["fn-dsa 0.3.0\nFN-DSA"]
     end
@@ -87,7 +87,7 @@ flowchart TB
 - **Security Audit**: Part of AWS-LC FIPS validation
 - **Usage**: Transitive dependency via aws-lc-rs
 
-#### 3. fips204 (=v0.5.1, exact pin)
+#### 3. fips204 (=v0.5.2, exact pin)
 - **Purpose**: ML-DSA (Module-Lattice Digital Signature Algorithm) - FIPS 204
 - **Justification**:
   - Pure Rust implementation of ML-DSA (Dilithium)
@@ -105,6 +105,16 @@ flowchart TB
   `cargo update` could regress signature verification for downstream
   consumers on a fresh resolve. Bump intentionally and re-run the FIPS
   validation suite when updating.
+- **0.5.2 (LatticeArc 0.20.2)**: published less than 7 days before the
+  release and taken early, as a single-crate exception to the registry
+  cooldown, because it fixes RUSTSEC-2026-0707 / GHSA-p9j3-gfcv-m6fg. On
+  some targets (Cortex-M0, M0+ and M23, some Cortex-M3 and M4 builds, RISC-V,
+  s390x, big-endian PowerPC, i586) the compiler turned masks on secret
+  coefficients into branches. The advisory lists x86_64 and aarch64 release
+  builds as not affected. The published crate was compared file by file with
+  the upstream git tag v0.5.2: only the files that `cargo package` writes or
+  normalises differ. The source change is confined to three files and does not
+  change any key or signature.
 - **0.5.1 (LatticeArc 0.20.1)**: published less than 7 days before the
   release (LatticeArc 0.20.1 takes the newest version of every dependency,
   each checked as described in the CHANGELOG), for two security fixes in builds with `overflow-checks = true`: RUSTSEC-2026-0682 /
@@ -479,23 +489,23 @@ The published `latticearc` crate resolves only `parking_lot 0.13`.
 
 The workspace contains 4 crates (consolidated from 11 in v0.1.0; `latticearc-ffi` added in 0.13.0):
 
-#### latticearc (v0.20.1) — Single publishable crate
+#### latticearc (v0.20.2) — Single publishable crate
 - **Purpose**: All cryptographic functionality in one crate
 - **Modules**: `types`, `prelude`, `primitives`, `hybrid`, `unified_api`, `zkp`, `perf`
 - **License**: Apache-2.0
 - **Published to**: crates.io as `latticearc`
 
-#### latticearc-cli (v0.20.1) — CLI binary (publish = false)
+#### latticearc-cli (v0.20.2) — CLI binary (publish = false)
 - **Purpose**: Command-line tool for key generation, signing, encryption, hashing
 - **License**: Apache-2.0
 - **Usage**: End-user binary, CI/CD pipelines
 
-#### latticearc-tests (v0.20.1) — Test-only crate (publish = false)
+#### latticearc-tests (v0.20.2) — Test-only crate (publish = false)
 - **Purpose**: CAVP validation, NIST KAT vectors, integration tests, FIPS compliance
 - **License**: Apache-2.0
 - **Usage**: CI/CD, development only
 
-#### latticearc-ffi (v0.20.1) — Swift and Kotlin bindings (publish = false)
+#### latticearc-ffi (v0.20.2) — Swift and Kotlin bindings (publish = false)
 - **Purpose**: UniFFI-generated C ABI over the mobile core; shipped as an XCFramework and Android `jniLibs` built by `scripts/ffi/`
 - **Added dependencies**: `uniffi` 0.33.0 (MPL-2.0, pinned) at runtime; `uniffi_bindgen` and its template engine only behind the optional `bindgen` feature (brings the allowed informational advisory RUSTSEC-2026-0374, `basic-toml`)
 - **License**: Apache-2.0
